@@ -14,7 +14,7 @@ export default {
     const H = { 'X-Authorization': 'Token ' + env.VRM_TOKEN };
     const get = async p => { const r = await fetch(API + p, { headers: H }); if (!r.ok) throw new Error('VRM ' + r.status); return r.json(); };
     try {
-      let site = env.VRM_SITE, name = '';
+      let site = env.VRM_SITE || '939848', name = ''; // 939848 = Bora Bora
       if (!site) {
         const me = await get('/users/me');
         const ins = await get(`/users/${me.user.id}/installations`);
