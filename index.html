@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="nl"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0B6E78">
+<title>Boot paspoort</title>
+<meta name="claude:search" content="Een mobiele app als paspoort en technisch logboek voor een boot. Je legt identiteit, verzekering, onderdelen, onderhoud op datum en draaiuren, tankbeurten en historie vast. Teal huisstijl met golflijnen, zijaanzicht van het schip met tikbare zones. Ook bekend als scheepspaspoort, bootlogboek of onderhoudsplanner.">
+<link rel="icon" href="avatar.png">
+<link rel="apple-touch-icon" href="avatar.png">
+<style>
+/* Boot paspoort · huisstijl Bora Bora (Jaap Went · Waspo B.V.)
+   Kleuren: teal #0B6E78, inkt #1C2731, grijs #5B6873, golf-aqua #3FB6BE, licht aqua #9FE0E4
+   Letter: Aptos (valt terug op Segoe UI / Roboto op Android) */
+:root{color-scheme:light dark;
+--bg:light-dark(#FFFFFF,#0A1E22);--sunk:light-dark(#F1F7F8,#11292E);--line:light-dark(#DCE9EB,#1E3B41);
+--ink:light-dark(#1C2731,#E8F3F4);--muted:light-dark(#5B6873,#9DB3B8);--acc:light-dark(#0B6E78,#3FB6BE);--acc-ink:light-dark(#FFFFFF,#04262A);
+--wave:#3FB6BE;--soft:light-dark(#E6F4F5,#12343A);--sea:light-dark(#CBEEF0,#0F3C42);
+--hot:light-dark(#C8431B,#FF7A55);--hot-bg:light-dark(#FBE2DB,#43180F);--warn:light-dark(#9A5B00,#F2B84B);--warn-bg:light-dark(#FCEDD2,#3B2C10);
+--ok:light-dark(#1F7A4A,#6FD39A);--ok-bg:light-dark(#DDF2E6,#12382A);--r:16px;
+--fd:"Aptos","Aptos Display","Segoe UI Variable","Segoe UI",Roboto,system-ui,-apple-system,sans-serif;--fm:"Aptos Mono",ui-monospace,"Roboto Mono",Menlo,Consolas,monospace}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.45 var(--fd);overflow-x:clip;padding-top:env(safe-area-inset-top,0px)}
+.app{max-width:560px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column}
+header{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;align-items:center;gap:10px}
+header h1{font-size:20px;font-weight:800;letter-spacing:-.01em;margin:0;line-height:1.15}
+header .sub{font-size:13px;color:var(--muted);font-weight:600}
+header .grow{flex:1}
+.logo{display:flex;align-items:center;gap:9px;font-weight:800;font-size:20px;letter-spacing:-.01em;color:var(--acc)}
+.logo img{width:34px;height:34px;border-radius:50%;flex:none}
+.logo small{display:block;font-size:11px;font-weight:700;color:var(--muted);letter-spacing:.04em;text-transform:uppercase;line-height:1}
+.back{border:0;background:var(--sunk);color:var(--ink);width:44px;height:44px;border-radius:50%;font-size:20px;cursor:pointer;flex:none}
+main{flex:1;padding:16px 16px 120px;display:flex;flex-direction:column;gap:14px}
+h2{font-size:13px;font-weight:700;color:var(--acc);margin:10px 0 -4px;letter-spacing:.02em;text-transform:uppercase}
+.card{border:1px solid var(--line);border-radius:var(--r);padding:14px;background:var(--bg)}
+.demo{font-size:13px;color:var(--muted);background:var(--sunk);border-radius:12px;padding:8px 12px}
+.btn{font:inherit;font-weight:700;border-radius:999px;padding:11px 16px;min-height:44px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.btn.p{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.btn.s{padding:8px 12px;min-height:36px;font-size:14px}
+.btn.d{border-color:var(--hot);color:var(--hot)}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.waves{display:block;width:100%;height:14px}
+/* hero */
+.hero{border-radius:22px;padding:18px;background:linear-gradient(170deg,var(--soft),var(--bg) 80%);border:1px solid var(--line);display:flex;flex-direction:column;gap:12px}
+.hname{font-size:32px;font-weight:800;letter-spacing:-.02em;line-height:1.05;color:var(--acc)}
+.hmeta{color:var(--muted);font-weight:600;font-size:14px}
+.brand{display:flex;justify-content:center;padding:6px 0 2px}.brand img{width:220px;max-width:70%;height:auto}
+.code{font-family:var(--fm);font-size:13px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:2px 8px;white-space:nowrap}
+.bar{height:8px;background:var(--sunk);border-radius:4px;overflow:hidden}.bar b{display:block;height:100%;background:var(--acc);border-radius:4px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.kpis.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.kpi{font:inherit;color:var(--ink);text-align:left;border:1px solid var(--line);background:var(--bg);border-radius:14px;padding:10px 9px;display:flex;flex-direction:column;gap:3px;cursor:pointer}
+div.kpi{cursor:default}
+.kpi b{font-family:var(--fm);font-weight:600;font-size:24px;line-height:1;color:var(--acc);white-space:nowrap}
+.kpi span{font-size:12px;line-height:1.2;color:var(--muted)}
+.kpi.hot b{color:var(--hot)}.kpi.warn b{color:var(--warn)}
+.hours{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;font-size:14px;font-weight:700}
+.hours span{color:var(--muted);font-weight:600}
+@media(max-width:380px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.hname{font-size:27px}}
+/* naam + beeld */
+.cover{position:relative;border-radius:24px;overflow:hidden;background:#0B6E78;aspect-ratio:4/3;max-height:420px;width:100%;color:#fff;isolation:isolate}
+.cover>img,.cover>svg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2;border-radius:0}
+.cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:62%;background:linear-gradient(to top,rgba(4,38,42,.85),rgba(4,38,42,0));z-index:-1}
+.cover .hull,.cover .sail{fill:#fff}.cover .hull,.cover .spar,.cover .wire,.cover .win{stroke:#1C2731}.cover .win{fill:#CBEEF0}
+.cover .top{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.glass{font:inherit;font-size:13px;font-weight:700;color:#fff;background:rgba(4,38,42,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.3);border-radius:99px;padding:7px 12px;cursor:pointer;min-height:36px;display:inline-flex;align-items:center;white-space:nowrap}
+.cover .nm{position:absolute;left:18px;right:18px;bottom:16px}
+input.ship-name{font-family:var(--fd);font-size:clamp(38px,11vw,58px);font-weight:800;letter-spacing:-.02em;line-height:1;color:#fff;background:transparent;border:0;border-bottom:2px dashed transparent;border-radius:0;padding:0 0 2px;width:100%;outline:none;text-shadow:0 2px 18px rgba(0,0,0,.35)}
+input.ship-name::placeholder{color:rgba(255,255,255,.72)}input.ship-name:placeholder-shown,input.ship-name:focus{border-bottom-color:rgba(255,255,255,.55)}
+.cover .port{font-size:13px;font-weight:800;letter-spacing:.22em;text-transform:uppercase;opacity:.92;margin-top:6px}
+.cover .tag{font-size:14px;font-weight:600;opacity:.9;margin-top:6px}
+/* scheepspaspoort */
+.pp{border-radius:20px;border:1px solid var(--line);background:linear-gradient(160deg,var(--soft),var(--bg) 70%);padding:16px;display:flex;flex-direction:column;gap:14px}
+.pp .ph{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}.pp .ph>b{font-size:19px;font-weight:800;color:var(--acc)}
+.grp{font-size:12.5px;font-weight:800;color:var(--acc);margin:2px 0 -6px;text-transform:uppercase;letter-spacing:.04em}
+details>summary.grp::-webkit-details-marker{display:none}
+.idg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 14px}
+.idg div{display:flex;flex-direction:column;gap:1px;border-bottom:1px dashed var(--line);padding-bottom:6px}
+.idg span{font-size:12px;color:var(--muted);font-weight:700}
+.idg b{font-family:var(--fm);font-weight:500;font-size:14.5px;overflow-wrap:anywhere}
+.idg b.e{color:var(--muted);font-family:var(--fd);font-weight:600;font-style:italic}
+.mrz{font-family:var(--fm);font-size:11px;letter-spacing:.06em;color:var(--muted);background:var(--sunk);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere;line-height:1.55}
+/* victron */
+.vrm{border-radius:20px;background:light-dark(#0B4A51,#06262A);border:1px solid light-dark(#0B4A51,#1E3B41);color:#E8F3F4;padding:16px;display:flex;flex-direction:column;gap:12px}
+.vrm .vh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.vrm .vh b{font-size:17px}
+.live{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;color:#A9D3D6}.live i{width:8px;height:8px;border-radius:50%;background:#9FE0E4}
+.vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.vt{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:4px}
+.vt span{font-size:12px;color:#A9D3D6;font-weight:700}.vt small{font-size:12px;color:#A9D3D6}
+.vt b{font-family:var(--fm);font-weight:600;font-size:24px;line-height:1.05;white-space:nowrap}
+.vt .bar{background:rgba(255,255,255,.14)}.vt .bar i{display:block;height:100%;background:#3FB6BE;border-radius:4px}
+.vrm a{color:#9FE0E4;font-weight:700}.vrm .f label{color:#A9D3D6}
+@media(prefers-reduced-motion:no-preference){.live i{animation:pulse 2s infinite}}@keyframes pulse{50%{opacity:.3}}
+/* soort boot */
+.kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.kind{font:inherit;color:var(--ink);text-align:left;border:1.5px solid var(--line);background:var(--bg);border-radius:var(--r);padding:14px;display:flex;flex-direction:column;gap:6px;cursor:pointer;min-height:156px}
+.kind svg{width:64px;height:40px;color:var(--acc)}
+.kind b{font-size:18px}.kind span{font-size:13px;color:var(--muted);line-height:1.3}
+.kind[aria-pressed=true]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+/* schip */
+.ship{width:100%;height:auto;display:block;border-radius:var(--r);background:var(--soft)}
+.ship .hull{fill:var(--bg);stroke:var(--ink);stroke-width:2;stroke-linejoin:round}
+.ship .sea{fill:var(--sea);opacity:.78}
+.ship .sail{fill:var(--bg);stroke:var(--acc);stroke-width:1.5;opacity:.95}
+.ship .wire{stroke:var(--ink);stroke-width:1;opacity:.55;fill:none}
+.ship .win{fill:var(--soft);stroke:var(--ink);stroke-width:1.5}
+.ship .spar{stroke:var(--ink);stroke-width:3;stroke-linecap:round}
+.ship .hs{cursor:pointer}.ship .hs circle{fill:var(--acc);stroke:var(--bg);stroke-width:3}
+.ship .hs.hot circle{fill:var(--hot)}
+.ship .hs text.n{fill:#fff;font:800 12px var(--fd);text-anchor:middle;dominant-baseline:central;pointer-events:none}
+.ship .hs text.l{fill:var(--ink);font:700 12px var(--fd);paint-order:stroke;stroke:var(--soft);stroke-width:4px;stroke-linejoin:round}
+.ship .hs:focus{outline:none}.ship .hs:focus-visible circle{stroke:var(--ink)}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--muted)}.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+/* lijsten */
+.list{display:flex;flex-direction:column}
+.lr{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:12px;width:100%;padding:12px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.lr:last-child{border-bottom:0}.lr:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.dot{width:10px;height:10px;border-radius:50%;flex:none;background:var(--line)}
+.dot.actie{background:var(--hot)}.dot.binnenkort{background:var(--warn)}.dot.ok{background:var(--ok)}.dot.geen{background:var(--acc)}.dot.leeg{background:transparent;border:2px dashed var(--muted)}
+.lt{flex:1;display:flex;flex-direction:column}
+.lt .t{font-weight:700;line-height:1.3}
+.lt .s{font-size:13px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.due{font-size:12.5px;font-weight:700;white-space:nowrap;text-align:right;flex:none}
+.due.actie{color:var(--hot)}.due.binnenkort{color:var(--warn)}.due.ok,.due.geen,.due.leeg{color:var(--muted)}
+.chev{color:var(--muted);font-size:20px;flex:none}
+details.sys{border:1px solid var(--line);border-radius:var(--r);padding:0 14px}
+details.sys summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:10px;padding:14px 0;min-height:44px}
+details.sys summary::-webkit-details-marker{display:none}
+details.sys summary .nm{flex:1;font-weight:800;font-size:17px}
+details.sys summary .ct{font-family:var(--fm);font-size:13px;color:var(--muted);white-space:nowrap}
+details.sys[open] summary{border-bottom:1px solid var(--line)}
+.pill{font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.p-hot{background:var(--hot-bg);color:var(--hot)}.p-warn{background:var(--warn-bg);color:var(--warn)}.p-ok{background:var(--ok-bg);color:var(--ok)}.p-na{background:var(--sunk);color:var(--muted)}
+.chips{display:flex;gap:6px;overflow-x:auto;margin:0 -16px;padding:0 16px 2px}
+.chip{font:inherit;font-weight:700;font-size:14px;padding:8px 13px;border-radius:99px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;white-space:nowrap;flex:none}
+.chip[aria-pressed=true]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.search{font:inherit;font-size:16px;color:var(--ink);background:var(--sunk);border:1.5px solid transparent;border-radius:12px;padding:11px 12px;width:100%}
+.search:focus,.f input:focus,.f select:focus,.f textarea:focus{outline:none;border-color:var(--acc);background:var(--bg)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+/* formulier */
+.kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.f{display:flex;flex-direction:column;gap:4px}.f.full{grid-column:1/-1}
+.f label{font-size:13px;font-weight:700;color:var(--muted)}
+.f input,.f select,.f textarea{font:inherit;font-size:16px;color:var(--ink);background:var(--sunk);border:1.5px solid transparent;border-radius:12px;padding:10px;width:100%}
+.f input.m{font-family:var(--fm)}
+.f textarea{min-height:72px;resize:vertical}
+@media(max-width:380px){.kv{grid-template-columns:1fr}}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.seg button{font:inherit;font-weight:700;min-height:46px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+.seg button[aria-pressed=true][data-v=goed]{background:var(--ok);border-color:var(--ok);color:#fff}
+.seg button[aria-pressed=true][data-v=aandacht]{background:var(--warn);border-color:var(--warn);color:#fff}
+.seg button[aria-pressed=true][data-v=defect]{background:var(--hot);border-color:var(--hot);color:#fff}
+.sum{display:flex;gap:12px;align-items:center;border-radius:var(--r);padding:14px;background:var(--sunk)}
+.sum.actie{background:var(--hot-bg)}.sum.binnenkort{background:var(--warn-bg)}.sum.ok{background:var(--ok-bg)}
+.sum b{display:block;font-size:17px}.sum span{font-size:14px;color:var(--muted)}
+.log{display:flex;flex-direction:column;gap:10px}
+.le{display:flex;gap:12px;align-items:flex-start;border-bottom:1px solid var(--line);padding-bottom:10px}
+.le:last-child{border-bottom:0;padding-bottom:0}
+.ld{width:54px;flex:none;text-align:center;background:var(--sunk);border-radius:12px;padding:6px 0;font-weight:800;font-size:15px;line-height:1.15;font-family:var(--fm);color:var(--acc)}
+.ld small{display:block;font:700 11px var(--fd);color:var(--muted)}
+.le .tx{flex:1}.le .tx a{all:unset;font-weight:700;cursor:pointer;color:var(--acc)}
+.le .tx p{margin:2px 0 4px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap}.thumbs img{width:76px;height:76px;object-fit:cover;border-radius:10px;border:1px solid var(--line)}
+.note{font-size:13px;color:var(--muted)}
+.conf{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:var(--warn-bg);border-radius:12px;padding:10px}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--muted);padding:6px;border-bottom:1.5px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:right;font-family:var(--fm);white-space:nowrap}
+.doc{display:flex;flex-direction:column;gap:12px}
+.doc .dh{display:flex;justify-content:space-between;gap:10px;border-bottom:2px solid var(--acc);padding-bottom:10px;flex-wrap:wrap}
+.doc .dh b{font-size:22px;font-weight:800;color:var(--acc)}
+.pre{white-space:pre-wrap;font-size:13px;background:var(--sunk);border-radius:12px;padding:12px;max-height:240px;overflow:auto;font-family:var(--fm)}
+/* tabbalk + sheet */
+.tabbar{position:fixed;left:0;right:0;bottom:0;z-index:6;background:var(--bg);border-top:1px solid var(--line);padding:6px 8px calc(8px + env(safe-area-inset-bottom,0px))}
+.tabbar[hidden]{display:none}
+.tabbar .in{max-width:560px;margin:0 auto;display:grid;grid-template-columns:repeat(5,1fr);align-items:end}
+.tab{font:inherit;font-size:12px;font-weight:700;border:0;background:none;color:var(--muted);display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 2px;cursor:pointer;position:relative;min-height:48px}
+.tab svg{width:24px;height:24px}.tab[aria-current=page]{color:var(--acc)}
+.tab .bd{position:absolute;top:2px;left:calc(50% + 6px);min-width:18px;height:18px;border-radius:9px;background:var(--hot);color:#fff;font-size:11px;line-height:18px;padding:0 4px}
+.tab.plus .c{width:54px;height:54px;border-radius:50%;background:var(--acc);color:var(--acc-ink);display:flex;align-items:center;justify-content:center;margin-top:-26px;box-shadow:0 0 0 5px var(--bg)}
+#sheet{position:fixed;inset:0;z-index:20;background:rgba(4,30,34,.55);display:flex;align-items:flex-end;justify-content:center}
+#sheet[hidden]{display:none}
+#sheet .pan{background:var(--bg);width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(20px + env(safe-area-inset-bottom,0px));display:flex;flex-direction:column;gap:12px}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:99px;font-weight:700;font-size:14px;z-index:30;opacity:0;pointer-events:none}
+#toast.on{opacity:1}
+@media(prefers-reduced-motion:no-preference){#toast{transition:opacity .2s}.bar b{transition:width .3s}}
+/* onderdelenlijst */
+.step{display:inline-flex;align-items:center;border:1.5px solid var(--line);border-radius:99px;flex:none}
+.step button{font:inherit;font-weight:800;font-size:18px;width:36px;height:36px;border:0;background:none;color:var(--acc);cursor:pointer;border-radius:50%}
+.step b{font-family:var(--fm);font-weight:600;min-width:24px;text-align:center}
+.srow{display:flex;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.srow:last-child{border-bottom:0}
+.srow .lt{cursor:pointer}
+.segtabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;background:var(--sunk);border-radius:99px;padding:4px}
+.segtabs button{font:inherit;font-weight:700;border:0;border-radius:99px;padding:9px;background:none;color:var(--muted);cursor:pointer;min-height:40px}
+.segtabs button[aria-current=page]{background:var(--bg);color:var(--acc);box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.printhead{display:none}
+@media print{header,.tabbar,.fab,#toast,#sheet,.noprint,.chips,.segtabs,.step button{display:none!important}main{padding:0}body{background:#fff;color:#000}.printhead{display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #0B6E78;padding-bottom:8px;margin-bottom:8px}.printhead img{height:40px}.card{border:0;padding:0}.srow{break-inside:avoid}}
+/* zonekaart op eigen foto */
+.zmap{position:relative;border-radius:var(--r);overflow:hidden;background:var(--soft);touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.zmap>img{display:block;width:100%;height:auto;pointer-events:none}
+.zmap>svg.ship{border-radius:0}
+.zm{position:absolute;transform:translate(-50%,-50%);display:flex;align-items:center;gap:6px;border:0;background:none;padding:0;cursor:pointer;font:inherit;color:#fff;z-index:2}
+.zm i{width:28px;height:28px;border-radius:50%;background:var(--acc);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.35);display:flex;align-items:center;justify-content:center;font:800 12px var(--fd);font-style:normal;flex:none}
+.zm.hot i{background:var(--hot)}
+.zm span{font-size:12.5px;font-weight:800;background:rgba(4,38,42,.72);padding:3px 8px;border-radius:99px;white-space:nowrap}
+.zm.l{flex-direction:row-reverse}
+.zmap.edit .zm{cursor:grab;touch-action:none}.zmap.edit .zm i{outline:2px dashed #fff;outline-offset:3px}
+.zmap.edit::after{content:"Sleep de punten naar de juiste plek";position:absolute;left:8px;bottom:8px;font-size:12px;font-weight:700;color:#fff;background:rgba(4,38,42,.72);padding:4px 10px;border-radius:99px}
+/* documenten */
+.fab{position:fixed;z-index:7;right:max(16px,calc(50% - 264px));bottom:calc(84px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;border:0;background:var(--acc);color:var(--acc-ink);box-shadow:0 6px 18px rgba(4,38,42,.35);cursor:pointer;display:flex;align-items:center;justify-content:center}
+.fab[hidden]{display:none}
+.drow{all:unset;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.drow:last-child{border-bottom:0}.drow:focus-visible{outline:3px solid var(--acc);outline-offset:2px;border-radius:8px}
+.th{width:56px;height:56px;border-radius:10px;border:1px solid var(--line);background:var(--sunk);flex:none;display:flex;align-items:center;justify-content:center;color:var(--acc);font:800 11px var(--fd);overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}
+.vis{display:inline-flex;align-items:center;gap:4px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;white-space:nowrap}
+.vis svg{width:12px;height:12px}
+.vis.a{background:var(--soft);color:var(--acc)}.vis.v{background:var(--warn-bg);color:var(--warn)}
+.segv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.segv button{font:inherit;text-align:left;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);border-radius:14px;padding:10px 12px;cursor:pointer;display:flex;flex-direction:column;gap:2px;min-height:64px}
+.segv button b{font-size:15px}.segv button span{font-size:12.5px;color:var(--muted);line-height:1.3}
+.segv button[aria-pressed=true]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.btn{text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+.segv button[aria-pressed=true][data-v=algemeen]{border-color:var(--acc);background:var(--soft);box-shadow:inset 0 0 0 1px var(--acc)}
+.segv button[aria-pressed=true][data-v=vertrouwelijk]{border-color:var(--warn);background:var(--warn-bg);box-shadow:inset 0 0 0 1px var(--warn)}
+.pages{display:flex;flex-direction:column;gap:10px}
+.pages img,.pages canvas{width:100%;height:auto;border-radius:12px;border:1px solid var(--line);background:#fff;display:block}
+.pg{position:relative}.pg .x{position:absolute;top:8px;right:8px}
+.addbtns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.addbtns label{font:inherit;font-weight:700;display:flex;flex-direction:column;gap:6px;align-items:flex-start;border:1.5px solid var(--line);border-radius:var(--r);padding:14px;background:var(--bg);color:var(--ink);cursor:pointer;min-height:92px}
+.addbtns svg,.menu svg{width:26px;height:26px;color:var(--acc);flex:none}.addbtns span{font-size:12.5px;font-weight:600;color:var(--muted)}
+.menu{display:flex;flex-direction:column}
+.menu label,.menu button{all:unset;box-sizing:border-box;display:flex;gap:14px;align-items:center;padding:14px 4px;border-bottom:1px solid var(--line);cursor:pointer;min-height:56px}
+.menu>:last-child{border-bottom:0}
+.menu b{display:block}.menu span{font-size:13px;color:var(--muted)}
+</style></head><body>
+<div class="app">
+  <header id="hdr"></header>
+  <main id="scr"><p>Boot paspoort laden…</p></main>
+</div>
+<nav class="tabbar" id="tabs" aria-label="Hoofdmenu"></nav>
+<button class="fab" id="fab" data-a="plus" aria-label="Toevoegen" hidden><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+<div id="sheet" hidden role="dialog" aria-modal="true"><div class="pan" id="pan"></div></div>
+<div id="toast" role="status"></div>
+<script>
+{
+/* ---------- Uitvoering: 'blanco' (om te delen) of 'borabora' (met de gegevens van Bora Bora) ---------- */
+const ED='blanco';
+const KEY='bootpaspoort-'+ED;
+
+/* ---------- Systemen per soort boot: [naam, controle-interval maanden, levensduur jaren, interval draaiuren, urenmeter m=motor g=generator] ---------- */
+const SETS={
+zeil:{label:'Zeilboot',sub:'Van masttop tot kiel',
+ zones:{top:'Masttop',tuig:'Tuigage & zeilen',dek:'Dek & kuip',binnen:'Elektra, navigatie & sanitair',motor:'Motor & aandrijving',onder:'Romp & onderwater',veilig:'Veiligheid'},
+ sys:[
+{k:'top',n:'Masttop',z:'top',p:[['Verklikker / windex',24,0],['Driekleuren- en ankerlicht',24,0],['VHF-antenne',24,0],['Windmeter-transducer',24,0],['Radarreflector',24,0],['Vlaggenlijn',12,0]]},
+{k:'mast',n:'Mast, giek & spiboom',z:'tuig',p:[['Mastprofiel',24,0],['Zalingen',24,0],['Mastvoet & keggen',24,0],['Giek',24,0],['Lummelbeslag',24,0],['Spiboom',24,0]]},
+{k:'staand',n:'Staand want',z:'tuig',p:[['Voorstag',24,10],['Achterstag',24,10],['Topwanten',24,10],['Onderwanten',24,10],['Wantspanners',24,10],['Puttingen',24,0]]},
+{k:'lopend',n:'Lopend want',z:'tuig',p:[['Grootzeilval',24,6],['Fokkeval',24,6],['Grootschoot',24,6],['Fokkeschoten',24,5],['Reeflijnen',24,6],['Neerhouder',24,6]]},
+{k:'zeil',n:'Zeilen',z:'tuig',p:[['Grootzeil',24,0],['Genua / fok',24,0],['Gennaker / spinnaker',24,0],['Lazy bag / zeilhoes',24,0]]},
+{k:'dek',n:'Dekbeslag',z:'dek',p:[['Lieren',12,0],['Valstoppers',24,0],['Rolreefsysteem',12,0],['Genuarails & karren',24,0],['Grootschoottraveller',24,0],['Zeereling, preek- & hekstoel',12,0],['Luiken',24,0],['Patrijspoorten',24,0],['Ankerlier',12,0]]},
+{k:'kuip',n:'Kuip & besturing',z:'dek',p:[['Stuurwiel / helmstok',12,0],['Stuurkabels & kwadrant',12,0],['Kompas',0,0],['Kuiplenspoorten',12,0],['Buiskap',0,0],['Bimini',0,0]]},
+{k:'romp',n:'Romp & onderwaterschip',z:'onder',p:[['Romp & gelcoat',12,0],['Antifouling',12,0],['Kiel',12,0],['Kielbouten',60,0],['Roerblad & roerlagers',24,0],['Huiddoorvoeren & afsluiters',12,0],['Zinkanodes',12,0],['Log / snelheidsmeter',12,0],['Dieptemeter-transducer',24,0],['Schroef',12,0],['Schroefas & keerring',24,0]]},
+{k:'motor',n:'Motor & aandrijving',z:'motor',p:[['Motor',12,0],['Keerkoppeling',24,0],['Impeller',12,0,200,'m'],['Brandstoffilter',12,0,200,'m'],['Oliefilter & olie',12,0,100,'m'],['V-snaar',24,0,500,'m'],['Koelwaterfilter',12,0],['Uitlaat & waterlock',24,0],['Brandstoftank',60,0]]},
+{k:'elek',n:'Elektra & energie',z:'binnen',p:[['Huishoudaccu’s',12,6],['Startaccu',12,4],['Acculader',0,0],['Walstroominstallatie',24,0],['Zonnepaneel & regelaar',0,0],['Hoofdschakelaar & zekeringen',24,0],['Navigatieverlichting',12,0]]},
+{k:'nav',n:'Navigatie & elektronica',z:'binnen',p:[['Kaartplotter',0,0],['Marifoon (ATIS/DSC)',0,0],['AIS-transponder',0,0],['Stuurautomaat',24,0],['Wind- en diepte-instrumenten',0,0]]},
+{k:'water',n:'Water, sanitair & gas',z:'binnen',p:[['Drinkwatertank',24,0],['Waterpomp',24,0],['Boiler',24,0],['Toilet',12,0],['Vuilwatertank',24,0],['Lenspomp elektrisch',12,0],['Lenspomp handmatig',12,0],['Gasinstallatie & slang',24,5],['Kooktoestel',24,0]]},
+{k:'veilig',n:'Veiligheid',z:'veilig',p:[['Reddingsvesten',12,10],['Reddingsvlot',36,0],['Brandblussers',24,10],['Noodsignalen',0,3],['EPIRB / PLB',0,5],['Reddingsboei & MOB',12,0],['Lifelines & harnassen',24,0],['EHBO-kit',12,0],['Anker & ketting',24,0],['Landvasten & fenders',24,0]]},
+{k:'bij',n:'Bijboot & extra',z:'dek',p:[['Bijboot',24,0],['Buitenboordmotor',12,0],['Kuipkussens',0,0]]},
+{k:'uitr',n:'Uitrusting',z:'dek',p:[['Pikhaak',0,0],['Loopplank',0,0],['Zwemtrap',12,0],['Walstroomkabel & verloopstekkers',24,0],['Waterslang & vulstukken',0,0],['Gereedschapset',0,0],['Verrekijker',0,0],['Vlaggen & vlaggenstok',12,0],['Schoonmaakmiddelen',0,0]]},
+{k:'inv',n:'Inventaris',z:'binnen',p:[['Servies & bestek',0,0],['Pannen & kookgerei',0,0],['Beddengoed & handdoeken',0,0],['Kussens & plaids',0,0],['Kaarten & vaarwijzers',0,0],['Elektrische apparaten',0,0],['Reserveonderdelen-kist',0,0]]}]},
+motor:{label:'Motorboot',sub:'Van mast tot kiel',
+ zones:{top:'Mast & radar',dek:'Dek & stuurhuis',binnen:'Elektra, navigatie & comfort',motor:'Machinekamer',onder:'Romp & onderwater',veilig:'Veiligheid'},
+ sys:[
+{k:'mast',n:'Mast, radar & antennes',z:'top',p:[['Strijkbare mast',24,0],['Navigatieverlichting & toplicht',12,0],['Radar',0,0],['VHF-antenne',24,0],['Weerstation / windsensor',24,0],['Hoorn',12,0]]},
+{k:'dek',n:'Dek & stuurhuis',z:'dek',p:[['Ankerlier',12,0],['Kikkers & bolders',24,0],['Reling & preekstoel',12,0],['Ramen & ruitenwissers',12,0],['Luiken',24,0],['Buitentent / kap',0,0],['Zwemplateau',12,0],['Teakdek',12,0]]},
+{k:'stuur',n:'Besturing',z:'dek',p:[['Stuurwiel & hydraulische besturing',12,0],['Roerlagers',24,0],['Stuurautomaat',24,0],['Boegschroef',12,0],['Hekschroef',12,0],['Motorbediening (gas en keer)',24,0]]},
+{k:'motor',n:'Hoofdmotor',z:'motor',p:[['Motor',12,0],['Motorolie',12,0,250,'m'],['Oliefilter',12,0,250,'m'],['Diesel voorfilter',12,0,250,'m'],['Diesel fijnfilter',12,0,500,'m'],['Luchtfilter',24,0,500,'m'],['Carterfilter',24,0,1000,'m'],['V-snaren',24,0,1000,'m'],['Impeller',12,0,500,'m'],['Koelvloeistof',24,0,2000,'m'],['Anodes koelwater',12,0,500,'m'],['Kleppen stellen',0,0,2000,'m'],['Thermostaten',60,0],['Uitlaat & waterlock',24,0]]},
+{k:'aandr',n:'Keerkoppeling & as',z:'motor',p:[['Keerkoppeling',24,0],['Olie keerkoppeling',12,0,500,'m'],['Schroefas & stuwdruklager',24,0],['Asafdichting',12,0]]},
+{k:'brand',n:'Brandstofsysteem',z:'motor',p:[['Brandstoftanks',60,0],['Separ waterafscheider',12,0,250,'m'],['Brandstofleidingen & kranen',24,0],['Brandstofmeter / sensor',0,0],['Dieselbug-behandeling',12,0]]},
+{k:'gen',n:'Generator',z:'motor',p:[['Generator',12,0],['Olie generator',12,0,100,'g'],['Oliefilter generator',12,0,200,'g'],['Brandstoffilter generator',12,0,200,'g'],['Impeller generator',12,0,200,'g'],['V-snaar generator',24,0,500,'g'],['Beluchtingsklep',0,10]]},
+{k:'elek',n:'Elektra & energie',z:'binnen',p:[['Huishoudaccu’s',12,10],['Startaccu',12,4],['Omvormer / lader',0,0],['BMS & verdeling',24,0],['Zonnepanelen & regelaars',0,0],['Walstroominstallatie',24,0],['Monitoring (GX)',0,0],['Hoofdschakelaar & zekeringen',24,0]]},
+{k:'nav',n:'Navigatie & communicatie',z:'binnen',p:[['Kaartplotter',0,0],['Marifoon (ATIS/DSC)',0,0],['AIS-transponder',0,0],['Satellietkompas',0,0],['Diepte- en logsensor',24,0],['Camera machinekamer',0,0],['Internet (Starlink / 4G)',0,0]]},
+{k:'verw',n:'Verwarming & klimaat',z:'binnen',p:[['Dieselkachel / cv',12,0],['Circulatiepomp',24,0],['Thermostaat',0,0],['Koelvloeistof cv',24,0],['Airco',12,0]]},
+{k:'water',n:'Water & sanitair',z:'binnen',p:[['Drinkwatertank',24,0],['Drinkwaterpomp',24,0],['Drukvat',24,0],['Koolstoffilter',6,0],['Boiler',24,0],['Toilet',12,0],['Vuilwatertank',24,0],['Dekwaspomp',24,0],['Lenspompen',12,0]]},
+{k:'kajuit',n:'Kajuit & kombuis',z:'binnen',p:[['Kooktoestel',24,0],['Gasinstallatie & slang',24,5],['Koelkast',0,0],['Stoffering',0,0],['Verlichting',0,0],['Tv & lift',0,0]]},
+{k:'romp',n:'Romp & onderwaterschip',z:'onder',p:[['Romp & lak',12,0],['Antifouling',12,0],['Schroef',24,0],['Roer',24,0],['Huiddoorvoeren & afsluiters',12,0],['Zinkanodes',12,0],['Koelwaterinlaat & filter',12,0]]},
+{k:'veilig',n:'Veiligheid',z:'veilig',p:[['Reddingsvesten',12,10],['Reddingsvlot',36,0],['Brandblussers',24,10],['Blusinstallatie machinekamer',24,0],['Noodsignalen',0,3],['EPIRB / PLB',0,5],['Reddingsboei & MOB',12,0],['Anker & ketting',24,0],['Gas- en CO-melder',12,0],['EHBO-kit',12,0],['Landvasten & fenders',24,0]]},
+{k:'bij',n:'Bijboot & extra',z:'dek',p:[['Bijboot',24,0],['Buitenboordmotor',12,0],['Davits / kraan',24,0]]},
+{k:'uitr',n:'Uitrusting',z:'dek',p:[['Pikhaak',0,0],['Loopplank',0,0],['Zwemtrap',12,0],['Walstroomkabel & verloopstekkers',24,0],['Waterslang & vulstukken',0,0],['Gereedschapset',0,0],['Verrekijker',0,0],['Vlaggen & vlaggenstok',12,0],['Schoonmaakmiddelen',0,0]]},
+{k:'inv',n:'Inventaris',z:'binnen',p:[['Servies & bestek',0,0],['Pannen & kookgerei',0,0],['Beddengoed & handdoeken',0,0],['Kussens & plaids',0,0],['Kaarten & vaarwijzers',0,0],['Elektrische apparaten',0,0],['Reserveonderdelen-kist',0,0]]}]}};
+let SYS,SYSK,ZONES;
+
+/* ---------- Startgegevens van deze uitvoering (leeg in de blanco versie) ---------- */
+const SEED=null;
+
+/* ---------- Helpers ---------- */
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pd=s=>{if(!s)return null;const[a,b,c]=String(s).split('-').map(Number);return a?new Date(a,(b||1)-1,c||1):null};
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const addM=(d,m)=>{const x=new Date(d);x.setMonth(x.getMonth()+m);return x};
+const T=new Date();T.setHours(0,0,0,0);
+const MND=['jan','feb','mrt','apr','mei','jun','jul','aug','sep','okt','nov','dec'];
+const fd=d=>d?d.getDate()+' '+MND[d.getMonth()]+' '+d.getFullYear():'—';
+const fm=d=>MND[d.getMonth()]+' '+d.getFullYear();
+const num=v=>v===''||v==null||isNaN(+v)?null:+v;
+const fN=(x,d=0)=>Number(x).toLocaleString('nl-NL',{minimumFractionDigits:d,maximumFractionDigits:d});
+const fU=v=>num(v)==null?'–':fN(num(v));
+const dec=v=>{let t=String(v||'').trim();if(t.includes(','))t=t.replace(/\./g,'').replace(',','.');const x=parseFloat(t);return isNaN(x)?null:x};
+const newCode=()=>{const c='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',r=n=>Array.from({length:n},()=>c[Math.floor(Math.random()*c.length)]).join('');return'BP-'+r(4)+'-'+r(2)};
+const WAVES='<svg class="waves" viewBox="0 0 200 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5 Q12.5 0 25 5 T50 5 T75 5 T100 5 T125 5 T150 5 T175 5 T200 5" fill="none" stroke="var(--acc)" stroke-width="2.4" stroke-linecap="round"/><path d="M0 11 Q12.5 6 25 11 T50 11 T75 11 T100 11" fill="none" stroke="var(--wave)" stroke-width="2.4" stroke-linecap="round"/></svg>';
+
+let A=null;
+function setKind(){const k=SETS[A.kind]||SETS.zeil;SYS=k.sys;ZONES=k.zones;SYSK=Object.fromEntries(SYS.map(s=>[s.k,s]))}
+function fresh(kind,naam){const D=SEED&&SEED.kind===kind?SEED:null;let n=0;const parts=[];
+  SETS[kind].sys.forEach(s=>s.p.forEach(([name,iv,life,ivu,meter])=>{const d=D?(D.parts[name]||{}):{};
+    parts.push({id:'p'+(++n),sys:s.k,name,iv,life,ivu:ivu||0,meter:meter||'',uren:d.u??'',merk:d.merk||'',type:d.type||'',serie:d.serie||'',pn:d.pn||'',alt:d.alt||'',geplaatst:d.geplaatst||'',laatste:d.laatste||'',cond:d.cond||'',note:d.note||'',fotos:[],vr:d.vr??'',vmin:d.vmin??'',lev:d.lev||'',url:'',bst:'',bq:1,bstd:'',
+      log:(d.log||[]).map(([dt,t,b,u])=>({d:dt,t,b:b||'',u:u??''}))})}));
+  const boat=D?{...D.boat,id:{...(D.id||{})},foto:'',vrm:''}:{naam:naam||'Mijn boot',type:'',bouwjaar:'',lengte:'',ligplaats:'',eigenaar:'',code:newCode(),urenMotor:'',urenGen:'',id:{},foto:'',vrm:''};
+  return{v:3,ed:ED,kind,n,boat,parts,fuel:D?D.fuel.map(([d,u,l,e,pl])=>({d,u,l,e,pl})):[],docs:JSON.parse(JSON.stringify(D&&D.docs||[])),dn:D&&D.docs?D.docs.length:0,lists:JSON.parse(JSON.stringify(D&&D.lists||{})),ln:100}}
+function norm(a){a.kind=SETS[a.kind]?a.kind:'zeil';a.fuel=a.fuel||[];a.docs=a.docs||[];a.dn=a.dn||a.docs.length;a.lists=a.lists||{};['todo','contact','reis','hist'].forEach(k=>{a.lists[k]=(a.lists[k]||[]).map((x,i)=>({id:x.id||'l'+k+i,...x}))});a.ln=a.ln||100;a.boat={urenMotor:'',urenGen:'',foto:'',vrm:'',...a.boat};a.boat.id=a.boat.id||{};
+  {const have=new Set(a.parts.map(p=>p.sys));let n=Math.max(a.n||0,...a.parts.map(p=>+String(p.id).slice(1)||0));SETS[a.kind].sys.forEach(s=>{if(have.has(s.k))return;s.p.forEach(([name,iv,life,ivu,meter])=>a.parts.push({id:'p'+(++n),sys:s.k,name,iv,life,ivu:ivu||0,meter:meter||'',uren:'',merk:'',type:'',serie:'',pn:'',alt:'',geplaatst:'',laatste:'',cond:'',note:'',fotos:[],log:[]}))});a.n=n}
+  a.parts.forEach(p=>{['pn','alt','meter','uren','serie','vr','vmin','lev','url','bst','bstd'].forEach(k=>{if(p[k]==null)p[k]=''});if(!p.bq)p.bq=1;if(p.ivu==null)p.ivu=0;(p.log||(p.log=[])).forEach(e=>{if(e.u==null)e.u='';if(e.b==null)e.b=''})});a.v=3;return a}
+try{A=JSON.parse(localStorage.getItem(KEY))}catch(e){A=null}
+if(!A||!A.parts)A=SEED?fresh(SEED.kind):null;
+let saveOk=true;
+if(A){norm(A);setKind();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(A));saveOk=true}catch(e){saveOk=false;toast('Opslaan lukt niet in deze browser – wijzigingen blijven tot je de pagina sluit')}}
+function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)}
+
+/* ---------- Termijnen: kalender én draaiuren, wat het eerst komt ---------- */
+const isEmpty=p=>!p.merk&&!p.type&&!p.laatste&&!p.geplaatst&&!p.cond&&!p.pn&&!p.serie&&!p.lev&&num(p.vr)==null&&num(p.uren)==null&&!p.log.length;
+const meterVal=m=>m==='m'?num(A.boat.urenMotor):m==='g'?num(A.boat.urenGen):null;
+function due(p){const c=[],l=pd(p.laatste),g=pd(p.geplaatst);
+  if(p.iv>0&&l)c.push({d:addM(l,+p.iv),k:'onderhoud'});
+  if(p.life>0&&g)c.push({d:addM(g,p.life*12),k:'vervangen'});
+  return c.sort((a,b)=>a.d-b.d)[0]||null}
+function dueH(p){if(!p.ivu||!p.meter)return null;const c=meterVal(p.meter),u=num(p.uren);if(c==null||u==null)return null;return{rem:p.ivu-(c-u),at:u+p.ivu}}
+const RANK={actie:3,binnenkort:2,ok:1,geen:0};
+function tStat(p){const u=due(p);if(!u)return null;const days=(u.d-T)/864e5;return days<0?'actie':days<=90?'binnenkort':'ok'}
+function hStat(p){const h=dueH(p);if(!h)return null;return h.rem<0?'actie':h.rem<=25?'binnenkort':'ok'}
+const hFirst=p=>{const a=tStat(p),b=hStat(p);return!!b&&RANK[b]>=RANK[a||'geen']};
+function st(p){if(isEmpty(p))return'leeg';if(p.cond==='defect')return'actie';const a=tStat(p),b=hStat(p);if(!a&&!b)return'geen';return hFirst(p)?b:a}
+function dueTxt(p){const s=st(p);if(s==='leeg')return'Nog invullen';if(p.cond==='defect')return'Defect';const u=due(p),h=dueH(p);
+  if(!u&&!h){if(p.ivu>0&&p.meter&&num(p.uren)==null)return'Urenstand onbekend';return p.iv>0&&!p.laatste?'Datum onbekend':'Geen termijn'}
+  if(hFirst(p))return h.rem<0?'Onderhoud '+fN(-h.rem)+' u over tijd':'Onderhoud over '+fN(h.rem)+' u';
+  const w=u.k==='vervangen'?'Vervangen':'Onderhoud';return(u.d<T?w+' sinds ':w+' ')+fm(u.d)}
+const hasDue=p=>!!(due(p)||dueH(p));
+function sortKey(p){const u=due(p),h=dueH(p);let k=Infinity;if(u)k=(u.d-T)/864e5;if(h)k=Math.min(k,h.rem);return k}
+const sub=p=>[p.merk,p.type,p.pn&&'nr. '+p.pn].filter(Boolean).join(' · ')||(isEmpty(p)?'Nog niet ingevuld':'Geen merk of type');
+const uTag=e=>num(e.u)!=null?` <span class="note">bij ${fN(e.u)} u</span>`:'';
+const byTag=e=>e.b?`<span class="pill p-na">${esc(e.b)}</span>`:'';
+
+/* ---------- Brandstof: verbruik tussen twee tankbeurten met urenstand ---------- */
+function fuelCalc(){const F=A.fuel.map((f,i)=>({...f,i})).sort((a,b)=>a.d<b.d?-1:a.d>b.d?1:(num(a.u)??0)-(num(b.u)??0));
+  let prevU=null,acc=0,litInt=0,hrs=0,lit=0,eur=0;
+  const rows=F.map(f=>{lit+=+f.l||0;eur+=+f.e||0;const u=num(f.u);let v=null;
+    if(u!=null){if(prevU!=null&&u>prevU){v=(acc+f.l)/(u-prevU);litInt+=acc+f.l;hrs+=u-prevU}prevU=u;acc=0}else if(prevU!=null)acc+=+f.l||0;return{...f,v}});
+  return{rows,lit,eur,litInt,hrs,avg:hrs?litInt/hrs:null}}
+
+/* ---------- State & routing ---------- */
+let S={tab:A?'home':'start',id:null,zone:null,filt:'alle',q:'',conf:null,kind:'motor',naam:'',dvis:'alle',dq:''};
+const TABS=['home','pas','plan','log','delen','tank','docs','lijst','todo','contact','reis','hist'];
+
+/* ---------- Documenten: metadata in het paspoort, bestanden in IndexedDB op het toestel ---------- */
+const SOORT=[['polis','Verzekeringspolis','vertrouwelijk',1],['aankoop','Aankoopnota / koopcontract','vertrouwelijk',0],['factuur','Onderhoudsfactuur','algemeen',0],['uitrusting','Factuur onderdeel of uitrusting','algemeen',0],['keuring','Keuring of certificaat','algemeen',1],['registratie','Registratie / meetbrief','algemeen',1],['handleiding','Handleiding','algemeen',0],['foto','Foto','algemeen',0],['overig','Overig','algemeen',0]];
+const SO=Object.fromEntries(SOORT.map(s=>[s[0],s]));
+const LOCK='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>';
+const SHARE='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h12M12 6l6 6-6 6"/></svg>';
+const visTag=d=>d.vis==='vertrouwelijk'?`<span class="vis v">${LOCK}Vertrouwelijk</span>`:`<span class="vis a">${SHARE}Algemeen</span>`;
+const IC={cam:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+file:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 13h7 M9 17h5"/></svg>',
+part:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M5 5l2 2M17 17l2 2M5 19l2-2M17 7l2-2"/></svg>',
+fuel:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 21V5a2 2 0 0 1 2-2h7a2 2 0 0 1 2 2v16M4 11h11M15 8l3 3v7a1.5 1.5 0 0 0 3 0V9l-3-3"/></svg>'};
+let dbp=null;
+function db(){if(!dbp)dbp=new Promise((res,rej)=>{try{const r=indexedDB.open('bootpaspoort-'+ED,1);r.onupgradeneeded=()=>r.result.createObjectStore('files');r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}catch(e){rej(e)}});return dbp}
+async function idb(mode,fn){const d=await db();return new Promise((res,rej)=>{const tx=d.transaction('files',mode),r=fn(tx.objectStore('files'));tx.oncomplete=()=>res(r&&r.result);tx.onerror=()=>rej(tx.error);tx.onabort=()=>rej(tx.error)})}
+const fput=(k,b)=>idb('readwrite',s=>s.put(b,k)),fget=k=>idb('readonly',s=>s.get(k)),fdel=k=>idb('readwrite',s=>s.delete(k));
+const URLS=new Map();
+async function furl(k){if(URLS.has(k))return URLS.get(k);const b=await fget(k);if(!b)return'';const u=URL.createObjectURL(b);URLS.set(k,u);return u}
+function toBlob(c,q){return new Promise(r=>c.toBlob(r,'image/jpeg',q))}
+function loadImg(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),im=new Image();im.onload=()=>res(im);im.onerror=()=>rej(new Error('img'));im.src=u})}
+async function shrink(src,max,q){const sc=Math.min(1,max/Math.max(src.width,src.height)),c=document.createElement('canvas');c.width=Math.round(src.width*sc);c.height=Math.round(src.height*sc);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);g.drawImage(src,0,0,c.width,c.height);return toBlob(c,q)}
+let pdfjs=null;
+function loadPdf(){if(pdfjs)return pdfjs;pdfjs=new Promise((res,rej)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js';s.onload=()=>{const L=window.pdfjsLib;L.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';res(L)};s.onerror=()=>{pdfjs=null;rej(new Error('pdf.js'))};document.head.appendChild(s)});return pdfjs}
+async function pdfDoc(blob){const L=await loadPdf();return L.getDocument({data:new Uint8Array(await blob.arrayBuffer())}).promise}
+async function pdfPage(pdf,n,w){const pg=await pdf.getPage(n),v0=pg.getViewport({scale:1}),v=pg.getViewport({scale:w/v0.width}),c=document.createElement('canvas');c.width=Math.round(v.width);c.height=Math.round(v.height);const g=c.getContext('2d');g.fillStyle='#fff';g.fillRect(0,0,c.width,c.height);await pg.render({canvasContext:g,viewport:v}).promise;return c}
+/* Eén bestand opslaan: foto's verkleind tot scan-kwaliteit, PDF's ongewijzigd; plus een miniatuur */
+async function storeFile(file){const k='f'+Date.now().toString(36)+Math.random().toString(36).slice(2,7);const isPdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);let main=file,thumb=null,pages=1;
+  if(isPdf){if(file.size>25e6)throw new Error('Deze PDF is groter dan 25 MB');try{const pdf=await pdfDoc(file);pages=pdf.numPages;thumb=await toBlob(await pdfPage(pdf,1,240),.8)}catch(e){}}
+  else{const im=await loadImg(file);main=await shrink(im,2200,.85);thumb=await shrink(im,240,.75)}
+  await fput(k,main);if(thumb)await fput(k+'-t',thumb);
+  return{k,type:isPdf?'application/pdf':'image/jpeg',name:file.name||'scan.jpg',size:main.size,pages,thumb:!!thumb}}
+async function addFiles(files,o){files=[...files];if(!files.length)return;toast(files.length>1?'Bestanden verwerken…':'Bestand verwerken…');
+  try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
+  const out=[];for(const f of files){try{out.push(await storeFile(f))}catch(e){toast(e.message&&e.message.includes('25 MB')?e.message:'Dit bestand kan niet worden gelezen: '+(f.name||''))}}
+  if(!out.length)return;
+  if(o.doc){const d=A.docs.find(x=>x.id===o.doc);if(d){d.files.push(...out);save();toast(out.length>1?out.length+' pagina’s toegevoegd':'Pagina toegevoegd');return openDoc(d.id)}}
+  const pdfs=out.filter(f=>f.type==='application/pdf'),imgs=out.filter(f=>f.type!=='application/pdf');let first=null;
+  const mk=fs=>{const base=(fs[0].name||'').replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim();const p=o.part?A.parts.find(x=>x.id===o.part):null;
+    const soort=o.soort||(p?'factuur':'factuur');const d={id:'d'+(++A.dn),titel:/^(image|IMG|scan|photo|PXL)/i.test(base)||!base?'':base,soort,datum:ymd(T),bedrag:'',wie:'',part:o.part||'',vis:SO[soort][2],tot:'',note:'',files:fs,add:new Date().toISOString()};A.docs.push(d);if(!first)first=d};
+  if(imgs.length)mk(imgs);pdfs.forEach(f=>mk([f]));save();render();openDoc(first.id,true)}
+async function dropFile(f){try{await fdel(f.k);await fdel(f.k+'-t')}catch(e){}const u=URLS.get(f.k);if(u){URL.revokeObjectURL(u);URLS.delete(f.k)}}
+function docSum(d){const p=d.part&&A.parts.find(x=>x.id===d.part);return[SO[d.soort]?.[1],d.datum&&fd(pd(d.datum)),num(d.bedrag)!=null&&'€ '+fN(d.bedrag,2),p&&p.name].filter(Boolean).join(' · ')}
+function docStat(d){if(!SO[d.soort]?.[3]||!d.tot)return null;const days=(pd(d.tot)-T)/864e5;return days<0?'actie':days<=60?'binnenkort':'ok'}
+function thumbHtml(d){const f=d.files[0];if(!f)return`<span class="th">?</span>`;return f.thumb?`<span class="th"><img data-thumb="${f.k}" alt=""></span>`:`<span class="th">${f.type==='application/pdf'?'PDF':'IMG'}</span>`}
+function docRow(d){const s=docStat(d);return`<button class="drow" data-a="doc" data-id="${d.id}">${thumbHtml(d)}<span class="lt"><span class="t">${esc(d.titel||SO[d.soort]?.[1]||'Document')}</span><span class="s">${esc(docSum(d))}</span><span class="row" style="margin-top:4px;gap:6px">${visTag(d)}${s&&s!=='ok'?`<span class="pill ${s==='actie'?'p-hot':'p-warn'}">${s==='actie'?'Verlopen':'Verloopt '+fd(pd(d.tot))}</span>`:''}${d.files.length>1?`<span class="pill p-na">${d.files.length} pagina’s</span>`:''}</span></span><span class="chev">›</span></button>`}
+function addButtons(part){const pa=part?` data-part="${part}"`:'';
+  return`<div class="addbtns"><label>${IC.cam}Foto of scan<span>Maak een foto met de camera</span><input type="file" accept="image/*" capture="environment" data-up="1"${pa} hidden></label><label>${IC.file}Bestand kiezen<span>PDF of foto’s, meerdere tegelijk</span><input type="file" accept="image/*,application/pdf" multiple data-up="1"${pa} hidden></label></div>`}
+async function hydrate(){for(const im of document.querySelectorAll('img[data-thumb]')){if(im.src)continue;try{const u=await furl(im.dataset.thumb+'-t');if(u)im.src=u}catch(e){}}
+  for(const im of document.querySelectorAll('img[data-full]')){if(im.src)continue;try{const u=await furl(im.dataset.full);if(u)im.src=u;else im.alt='Bestand niet gevonden op dit toestel'}catch(e){im.alt='Bestand kan niet worden geladen'}}
+  for(const el of document.querySelectorAll('[data-pdf]')){if(el.dataset.done)continue;el.dataset.done=1;try{const b=await fget(el.dataset.pdf);if(!b){el.textContent='Bestand niet gevonden op dit toestel.';continue}const pdf=await pdfDoc(b);el.textContent='';const w=Math.min(1100,Math.round(el.clientWidth*(window.devicePixelRatio||1)))||800;
+    for(let i=1;i<=Math.min(pdf.numPages,30);i++){const c=await pdfPage(pdf,i,w);c.setAttribute('aria-label','Pagina '+i);el.appendChild(c)}if(pdf.numPages>30)el.insertAdjacentHTML('beforeend','<p class="note">Eerste 30 pagina’s getoond.</p>')}catch(e){el.textContent='PDF-voorbeeld lukt niet zonder internetverbinding. Het bestand is wel bewaard.'}}}
+async function storageNote(){const el=$('#stor');if(!el)return;try{const e=await navigator.storage.estimate();el.textContent=`${fN((e.usage||0)/1048576,1)} MB in gebruik op dit toestel.`}catch(x){el.textContent=''}}
+
+function docs(){const q=S.dq.trim().toLowerCase(),D=A.docs.filter(d=>(S.dvis==='alle'||d.vis===S.dvis)&&(!q||(d.titel+' '+d.wie+' '+d.note+' '+(SO[d.soort]?.[1]||'')+' '+docSum(d)).toLowerCase().includes(q))).sort((a,b)=>(b.datum||'').localeCompare(a.datum||''));
+  const nA=A.docs.filter(d=>d.vis!=='vertrouwelijk').length,nV=A.docs.length-nA,warn=A.docs.filter(d=>{const s=docStat(d);return s==='actie'||s==='binnenkort'});
+  const jr=String(T.getFullYear()),kost=A.docs.filter(d=>['factuur','uitrusting'].includes(d.soort)&&(d.datum||'').startsWith(jr)).reduce((a,d)=>a+(num(d.bedrag)||0),0);
+  const groups=SOORT.map(([k,l])=>{const ds=D.filter(d=>d.soort===k);return ds.length?`<h2>${esc(l)} · ${ds.length}</h2><div class="card list" style="padding-block:0">${ds.map(docRow).join('')}</div>`:''}).join('');
+  return`<p class="note" style="margin:0">Polis, aankoopnota, facturen, keuringen en handleidingen. Per document kies je: <b>algemeen</b> gaat mee bij verkoop, <b>vertrouwelijk</b> blijft bij jou.</p>
+${addButtons('')}
+${warn.length?`<div class="card list" style="padding-block:0">${warn.map(docRow).join('')}</div>`:''}
+<div class="kpis"><div class="kpi"><b>${A.docs.length}</b><span>Documenten</span></div><div class="kpi"><b>${nA}</b><span>Algemeen</span></div><div class="kpi warn"><b>${nV}</b><span>Vertrouwelijk</span></div><div class="kpi"><b style="font-size:16px">${kost?'€ '+fN(kost):'–'}</b><span>Facturen ${jr}</span></div></div>
+${A.docs.length?`<input class="search" id="dq" type="search" placeholder="Zoek op titel, leverancier of onderdeel" value="${esc(S.dq)}" aria-label="Documenten zoeken">
+<div class="chips">${[['alle','Alles'],['algemeen','Algemeen'],['vertrouwelijk','Vertrouwelijk']].map(([k,l])=>`<button class="chip" data-a="dvis" data-v="${k}" aria-pressed="${S.dvis===k}">${l}</button>`).join('')}</div>`:''}
+${groups||(A.docs.length?'<div class="card"><b>Niets gevonden.</b><p class="note">Pas het filter of de zoekterm aan.</p></div>':'<div class="card"><b>Nog geen documenten.</b><p class="note">Begin met je polis en de aankoopnota. Een foto van een papieren factuur is genoeg; meerdere foto’s tegelijk worden één document met meerdere pagina’s.</p></div>')}
+<p class="note" id="stor"></p>${WAVES}`}
+
+function openDoc(id,isNew){const d=A.docs.find(x=>x.id===id);if(!d)return;S.doc=id;const so=SO[d.soort]||SO.overig;
+  const opts=SYS.map(s=>`<optgroup label="${esc(s.n)}">${A.parts.filter(p=>p.sys===s.k).map(p=>`<option value="${p.id}" ${p.id===d.part?'selected':''}>${esc(p.name)}</option>`).join('')}</optgroup>`).join('');
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">${isNew?'Document opslaan':'Document'}</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<h2>Wie mag het zien</h2><div class="segv"><button data-a="vis" data-v="algemeen" aria-pressed="${d.vis!=='vertrouwelijk'}"><b>Algemeen</b><span>Gaat mee naar de nieuwe eigenaar</span></button><button data-a="vis" data-v="vertrouwelijk" aria-pressed="${d.vis==='vertrouwelijk'}"><b>${LOCK.replace('<svg','<svg width="14" height="14"')} Vertrouwelijk</b><span>Blijft bij jou bij overdracht</span></button></div>
+<div class="kv"><div class="f full"><label for="d-titel">Titel</label><input id="d-titel" data-d="titel" value="${esc(d.titel)}" placeholder="${esc(so[1])}"></div>
+<div class="f full"><label for="d-soort">Soort</label><select id="d-soort" data-d="soort">${SOORT.map(([k,l])=>`<option value="${k}" ${k===d.soort?'selected':''}>${esc(l)}</option>`).join('')}</select></div>
+<div class="f"><label for="d-datum">Datum</label><input id="d-datum" type="date" data-d="datum" value="${esc(d.datum)}"></div>
+<div class="f"><label for="d-bedrag">Bedrag (€)</label><input id="d-bedrag" class="m" inputmode="decimal" data-d="bedrag" value="${num(d.bedrag)!=null?fN(d.bedrag,2):''}" placeholder="0,00"></div>
+<div class="f full"><label for="d-wie">Leverancier / uitgever</label><input id="d-wie" data-d="wie" value="${esc(d.wie)}" placeholder="Bijv. werf, verzekeraar of winkel"></div>
+${so[3]?`<div class="f full"><label for="d-tot">Geldig tot</label><input id="d-tot" type="date" data-d="tot" value="${esc(d.tot)}"></div>`:''}
+<div class="f full"><label for="d-part">Hoort bij onderdeel</label><select id="d-part" data-d="part"><option value="">Hele boot (geen onderdeel)</option>${opts}</select></div>
+<div class="f full"><label for="d-note">Notitie</label><textarea id="d-note" data-d="note">${esc(d.note)}</textarea></div></div>
+<button class="btn p" data-a="docok">Opslaan</button>
+<h2>${d.files.length>1?d.files.length+' pagina’s':'Bestand'}</h2><div class="pages">${d.files.map((f,i)=>`<div class="pg">${f.type==='application/pdf'?`<div data-pdf="${f.k}" class="note">PDF laden…</div>`:`<img data-full="${f.k}" alt="Pagina ${i+1}">`}${d.files.length>1?`<button class="btn s x" data-a="delpage" data-i="${i}" aria-label="Pagina ${i+1} verwijderen">×</button>`:''}</div>`).join('')}</div>
+<label class="btn s" style="align-self:flex-start">+ Pagina toevoegen<input type="file" accept="image/*,application/pdf" multiple data-up="1" data-doc="${d.id}" hidden></label>
+${S.dconf?`<div class="conf"><b>Document verwijderen?</b><span class="note">Het bestand wordt ook van dit toestel gewist.</span><button class="btn s d" data-a="deldoc">Ja, verwijder</button><button class="btn s" data-a="dconf" data-v="">Annuleren</button></div>`:'<button class="btn d" data-a="dconf" data-v="1">Document verwijderen</button>'}`;
+  $('#sheet').hidden=false;hydrate()}
+function readDocForm(){const d=A.docs.find(x=>x.id===S.doc);if(!d)return null;document.querySelectorAll('#pan [data-d]').forEach(el=>{const k=el.dataset.d;let v=el.value.trim();if(k==='bedrag'){const x=dec(v);v=x==null?'':x}d[k]=v});return d}
+function openPlus(){const p=S.tab==='part'?cur():null,pa=p?` data-part="${p.id}"`:'';
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Toevoegen</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="menu"><label>${IC.cam}<span><b>Document fotograferen</b><span>Factuur, polis of bon${p?' bij '+esc(p.name):''}</span></span><input type="file" accept="image/*" capture="environment" data-up="1"${pa} hidden></label>
+<label>${IC.file}<span><b>PDF of foto kiezen</b><span>Uit je bestanden, Drive of OneDrive</span></span><input type="file" accept="image/*,application/pdf" multiple data-up="1"${pa} hidden></label>
+<button data-a="addpart">${IC.part}<span><b>Onderdeel</b><span>Nieuw onderdeel in het paspoort</span></span></button>
+<button data-a="tab" data-t="tank">${IC.fuel}<span><b>Tankbeurt</b><span>Liters, bedrag en urenstand</span></span></button></div>`;$('#sheet').hidden=false}
+function go(o){Object.assign(S,{conf:null},o);$('#sheet').hidden=true;try{history.replaceState(null,'',S.tab==='home'||S.tab==='start'?location.pathname+location.search:'#'+S.tab)}catch(e){}render();window.scrollTo(0,0)}
+function fromHash(){const h=(location.hash||'').slice(1);if(A&&TABS.includes(h))S.tab=h}
+
+/* ---------- Schermen ---------- */
+function stats(list){const o={actie:0,binnenkort:0,ok:0,geen:0,leeg:0};list.forEach(p=>o[st(p)]++);return o}
+function partRow(p){const s=st(p);return`<button class="lr" data-a="open" data-id="${p.id}"><span class="dot ${s}"></span><span class="lt"><span class="t">${esc(p.name)}</span><span class="s">${esc(sub(p))}</span></span><span class="due ${s}">${esc(dueTxt(p))}</span><span class="chev">›</span></button>`}
+
+const KICON={motor:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M4 26 L60 23 Q56 34 46 35 L14 35 Q6 33 4 26Z M18 25 L21 14 L40 13 L43 24 M30 13 V4 M25 7 H35"/></svg>',
+zeil:'<svg viewBox="0 0 64 40" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 28 L58 27 Q54 35 44 36 L16 36 Q9 34 6 28Z M31 27 V3 L13 24 Z M34 7 L52 24 L34 24 Z"/></svg>'};
+const HSPOS={zeil:{top:[200,15,'Masttop',12,'start'],tuig:[150,96,'Tuigage',-18,'end'],dek:[318,148,'Dek',0,'mid'],binnen:[246,184,'Binnen',18,'start'],motor:[128,186,'Motor',-18,'end'],onder:[208,240,'Onderwater',18,'start'],veilig:[58,150,'Veiligheid',0,'mid']},
+motor:{top:[196,34,'Mast & radar',18,'start'],dek:[330,118,'Dek',0,'mid'],binnen:[226,124,'Binnen',18,'start'],motor:[150,184,'Machinekamer',-18,'end'],onder:[222,244,'Onderwater',18,'start'],veilig:[96,112,'Veiligheid',0,'mid']}};
+const DRAW={zeil:`<path class="wire" d="M200 20 L368 160 M200 20 L40 170 M186 80 L214 80 M190 120 L210 120"/>
+<path class="sail" d="M203 26 L203 136 L88 142 Z"/><path class="sail" d="M207 36 L360 156 L215 150 Z"/>
+<line class="spar" x1="200" y1="10" x2="200" y2="172"/><line class="spar" x1="200" y1="140" x2="80" y2="146"/>
+<path d="M200 10 L200 0 L214 4 L200 8" fill="var(--hot)"/>
+<path class="hull" d="M150 166 L162 150 L262 148 L276 162 Z"/>
+<path class="hull" d="M188 204 L196 266 Q207 274 222 266 L226 203 Z"/><path class="hull" d="M78 204 L84 246 L100 246 L102 203 Z"/>
+<path class="hull" d="M36 170 L372 158 Q356 196 300 205 L90 207 Q50 203 36 170 Z"/>
+<circle cx="126" cy="214" r="5" fill="var(--ink)"/>`,
+motor:`<line class="spar" x1="196" y1="40" x2="196" y2="104"/><line class="spar" x1="178" y1="66" x2="214" y2="66"/>
+<ellipse cx="196" cy="56" rx="20" ry="5" fill="var(--bg)" stroke="var(--ink)" stroke-width="2"/>
+<path d="M44 150 L40 132 M40 132 L54 136 L40 140" stroke="var(--ink)" stroke-width="2" fill="var(--hot)"/>
+<path class="hull" d="M140 152 L152 104 L246 102 L262 150 Z"/><path class="win" d="M158 112 L242 110 L250 138 L152 140 Z"/><path class="wire" d="M184 111 L182 139 M214 110 L217 139"/>
+<path class="hull" d="M56 160 L64 134 L144 132 L142 158 Z"/><rect class="win" x="74" y="140" width="22" height="8" rx="2"/><rect class="win" x="106" y="139" width="22" height="8" rx="2"/>
+<path class="wire" d="M262 136 L362 128 M300 142 V133 M336 139 V130"/>
+<path class="hull" d="M120 206 L132 230 L252 224 L272 204 Z"/><path class="hull" d="M66 204 L70 240 L90 240 L92 206 Z"/>
+<path class="hull" d="M36 164 Q30 150 42 148 L372 138 Q362 186 318 204 L98 208 Q50 204 36 164 Z"/>
+<path d="M42 162 L366 150" stroke="var(--acc)" stroke-width="3" fill="none"/>
+<circle cx="250" cy="174" r="4" class="win"/><circle cx="272" cy="173" r="4" class="win"/><circle cx="294" cy="172" r="4" class="win"/>
+<line x1="104" y1="226" x2="124" y2="220" stroke="var(--ink)" stroke-width="2"/><circle cx="104" cy="226" r="6" fill="var(--ink)"/>`};
+function shipSvg(bare){const pos=HSPOS[A.kind];
+  const hs=Object.entries(pos).map(([z,[x,y,l,dx,an]])=>{const ps=A.parts.filter(p=>SYSK[p.sys]&&SYSK[p.sys].z===z);const n=ps.filter(p=>st(p)==='actie').length;
+    const lx=an==='mid'?x:x+dx,ly=an==='mid'?y-20:y;return`<g class="hs ${n?'hot':''}" data-a="zone" data-z="${z}" tabindex="0" role="button" aria-label="${esc(ZONES[z])}: ${n} met actie"><circle cx="${x}" cy="${y}" r="12"/><text class="n" x="${x}" y="${y}">${n||'✓'}</text><text class="l" x="${lx}" y="${ly}" dy=".35em" text-anchor="${an==='mid'?'middle':an}">${l}</text></g>`}).join('');
+  return`<svg class="ship" viewBox="0 0 400 290" role="img" aria-label="Zijaanzicht van de ${A.kind==='motor'?'motorboot':'zeilboot'} met tikbare zones">
+<path d="M0 222 Q20 216 40 222 T80 222 T120 222 T160 222 T200 222 T240 222 T280 222 T320 222 T360 222 T400 222 V290 H0Z" fill="var(--sea)" opacity=".35"/>
+${DRAW[A.kind]}
+<path class="sea" d="M0 196 Q25 191 50 196 T100 196 T150 196 T200 196 T250 196 T300 196 T350 196 T400 196 V290 H0Z"/>
+${bare?'':hs}</svg>`}
+
+/* ---------- Onderdelenlijst: voorraad aan boord en bestellen ---------- */
+const inList=p=>!!(p.pn||p.alt||num(p.vr)!=null||num(p.vmin)!=null||p.bst||p.lev);
+function stock(p){if(p.bst==='besteld')return'besteld';if(p.bst==='bestellen')return'bestellen';const v=num(p.vr),m=num(p.vmin);if(m!=null&&(v??0)<m)return'bestellen';if(v!=null&&v>0)return'voorraad';return'geen'}
+const STK={voorraad:['p-ok','Op voorraad'],bestellen:['p-warn','Bestellen'],besteld:['p-na','Besteld'],geen:['p-na','Niet aan boord']};
+const stTag=p=>{const s=stock(p);return`<span class="pill ${STK[s][0]}">${STK[s][1]}${s==='besteld'&&p.bstd?' '+fd(pd(p.bstd)):''}</span>`};
+function segTabs(){return`<div class="segtabs noprint"><button data-a="tab" data-t="plan" ${S.tab==='plan'?'aria-current="page"':''}>Planning</button><button data-a="tab" data-t="lijst" ${S.tab==='lijst'?'aria-current="page"':''}>Onderdelenlijst</button></div>`}
+function sRow(p){const s=stock(p),v=num(p.vr)??0;
+  return`<div class="srow"><div class="lt" data-a="open" data-id="${p.id}" role="button" tabindex="0"><span class="t">${esc(p.name)}</span><span class="s">${esc([p.merk,p.pn&&'nr. '+p.pn,p.alt&&'alt. '+p.alt].filter(Boolean).join(' · ')||SYSK[p.sys].n)}</span><span class="row" style="gap:6px;margin-top:4px">${stTag(p)}${p.lev?`<span class="pill p-na">${esc(p.lev)}</span>`:''}${num(p.vmin)!=null?`<span class="note">min. ${fN(p.vmin)}</span>`:''}</span></div>
+<div style="display:flex;flex-direction:column;align-items:flex-end;gap:6px"><span class="step" aria-label="Aantal aan boord"><button data-a="vr" data-id="${p.id}" data-v="-1" aria-label="Eén minder">−</button><b>${v}</b><button data-a="vr" data-id="${p.id}" data-v="1" aria-label="Eén meer">+</button></span>
+<button class="btn s noprint" data-a="bst" data-id="${p.id}">${s==='besteld'?'Ontvangen':s==='bestellen'?'Besteld':'Bestellen'}</button></div></div>`}
+function orderText(){const L=A.parts.filter(p=>['bestellen'].includes(stock(p)));const by={};L.forEach(p=>(by[p.lev||'Leverancier onbekend']=by[p.lev||'Leverancier onbekend']||[]).push(p));
+  return[`BESTELLIJST ${A.boat.naam} · ${fd(T)}`,'',...Object.entries(by).flatMap(([l,ps])=>[l.toUpperCase(),...ps.map(p=>`- ${p.bq||1}× ${p.name}${p.merk?' · '+p.merk:''}${p.pn?' · nr. '+p.pn:''}${p.alt?' (alt. '+p.alt+')':''}`),''])].join('\n')}
+function lijst(){const L=A.parts.filter(inList),c={voorraad:0,bestellen:0,besteld:0,geen:0};L.forEach(p=>c[stock(p)]++);
+  const F=S.lf||'alle',show=L.filter(p=>F==='alle'||stock(p)===F);
+  const groups=F==='bestellen'||F==='besteld'?Object.entries(show.reduce((o,p)=>{(o[p.lev||'Leverancier onbekend']=o[p.lev||'Leverancier onbekend']||[]).push(p);return o},{})).map(([l,ps])=>`<h2>${esc(l)} · ${ps.length}</h2><div class="card" style="padding-block:0">${ps.map(sRow).join('')}</div>`).join('')
+    :SYS.map(s=>{const ps=show.filter(p=>p.sys===s.k);return ps.length?`<h2>${esc(s.n)} · ${ps.length}</h2><div class="card" style="padding-block:0">${ps.map(sRow).join('')}</div>`:''}).join('');
+  return`${segTabs()}<div class="printhead"><div><b style="font-size:20px">Onderdelenlijst ${esc(A.boat.naam)}</b><div class="note">${fd(T)} · ${F==='alle'?'alle onderdelen':STK[F][1].toLowerCase()}</div></div><img src="logo.png" alt=""></div>
+<p class="note noprint" style="margin:0">Alle onderdelen met een onderdeelnummer of voorraad. Houd bij wat er aan boord ligt, zet een minimum, en zet wat op is op de bestellijst.</p>
+<div class="kpis noprint"><button class="kpi" data-a="lf" data-v="voorraad"><b>${c.voorraad}</b><span>Op voorraad</span></button><button class="kpi warn" data-a="lf" data-v="bestellen"><b>${c.bestellen}</b><span>Bestellen</span></button><button class="kpi" data-a="lf" data-v="besteld"><b>${c.besteld}</b><span>Besteld</span></button><button class="kpi" data-a="lf" data-v="alle"><b>${L.length}</b><span>In de lijst</span></button></div>
+<div class="chips">${[['alle','Alles'],['voorraad','Op voorraad'],['bestellen','Bestellen'],['besteld','Besteld'],['geen','Niet aan boord']].map(([k,l])=>`<button class="chip" data-a="lf" data-v="${k}" aria-pressed="${F===k}">${l}</button>`).join('')}</div>
+${groups||'<div class="card"><b>Niets in deze lijst.</b><p class="note">Vul bij een onderdeel een onderdeelnummer of het aantal aan boord in, dan verschijnt het hier.</p></div>'}
+<div class="row noprint"><button class="btn p" data-a="copyorder" ${c.bestellen?'':'disabled'}>Bestellijst kopiëren</button><button class="btn" data-a="print">Afdrukken of PDF</button></div>
+<p class="note noprint" style="margin:0">De bestellijst is per leverancier gegroepeerd, klaar om te mailen of te appen.</p>${WAVES}`}
+
+/* ---------- Eenvoudige lijsten: to do, contacten, reizen ---------- */
+const LDEF={todo:{t:'To do',sub:'Klussen en wensen',one:'klus',f:[['t','Wat moet er gebeuren','text',1],['wie','Wie','text'],['datum','Gereed voor','date'],['note','Notitie','area']]},
+contact:{t:'Contacten',sub:'Werf, leveranciers en ontmoetingen',one:'contact',f:[['naam','Naam','text',1],['rol','Bedrijf of rol','text'],['soort','Soort','sel',0,['Leverancier / bedrijf','Werf / monteur','Verzekering & instanties','Ontmoeting onderweg','Overig']],['tel','Telefoon','tel'],['mail','E-mail','email'],['plaats','Plaats of boot','text'],['datum','Datum','date'],['note','Notitie','area']]},
+hist:{t:'Historie',sub:'Verhalen en gebeurtenissen van het schip',one:'verhaal',f:[['titel','Titel','text',1],['periode','Periode','text'],['plaats','Plaats','text'],['tekst','Verhaal','area'],['orig','Oorspronkelijke tekst','area']]},
+reis:{t:'Reizen',sub:'Tochten en seizoenen',one:'reis',f:[['naam','Naam van de reis','text',1],['route','Route','text'],['van','Van','date'],['tot','Tot','date'],['nm','Afstand (NM)','num'],['uren','Motoruren','num'],['liter','Liters getankt','num'],['eur','Brandstof (€)','num'],['haven','Havengeld (€)','num'],['dagen','Dagen onderweg','num'],['note','Notitie','area']]}};
+const L_=k=>A.lists[k]||(A.lists[k]=[]);
+function lRow(k,x){if(k==='todo')return`<div class="srow"><input type="checkbox" data-tdone="${x.id}" ${x.done?'checked':''} aria-label="Klaar" style="width:22px;height:22px;accent-color:var(--acc);flex:none"><div class="lt" data-a="ledit" data-k="todo" data-id="${x.id}" role="button" tabindex="0"><span class="t" style="${x.done?'text-decoration:line-through;color:var(--muted)':''}">${esc(x.t)}</span><span class="s">${esc([x.wie,x.datum&&fd(pd(x.datum)),x.note].filter(Boolean).join(' · '))}</span></div></div>`;
+  if(k==='contact')return`<div class="srow"><div class="lt" data-a="ledit" data-k="contact" data-id="${x.id}" role="button" tabindex="0"><span class="t">${esc(x.naam)}</span><span class="s">${esc([x.rol,x.plaats,x.datum&&fd(pd(x.datum))].filter(Boolean).join(' · '))}</span>${x.note?`<span class="note">${esc(x.note)}</span>`:''}</div>${x.tel?`<a class="btn s" href="tel:${esc(x.tel.replace(/[^0-9+]/g,''))}">${esc(x.tel)}</a>`:''}</div>`;
+  if(k==='hist'){const ph=A.docs.filter(d=>d.hist===x.id);return`<div class="srow" style="align-items:flex-start"><div class="lt" data-a="ledit" data-k="hist" data-id="${x.id}" role="button" tabindex="0"><span class="t">${esc(x.titel)}</span><span class="s">${esc([x.periode,x.plaats].filter(Boolean).join(' · '))}</span><p style="margin:6px 0 0;white-space:pre-wrap">${esc(x.tekst||'')}</p>${x.orig?`<details style="margin-top:6px"><summary class="note" style="cursor:pointer">Oorspronkelijke tekst</summary><p class="note" style="white-space:pre-wrap">${esc(x.orig)}</p></details>`:''}${ph.length?`<div class="thumbs" style="margin-top:8px">${ph.flatMap(d=>d.files.map(f=>`<button style="all:unset;cursor:pointer" data-a="doc" data-id="${d.id}"><img data-thumb="${f.k}" alt="Foto bij ${esc(x.titel)}"></button>`)).join('')}</div>`:''}</div></div>`}
+  return`<div class="srow"><div class="lt" data-a="ledit" data-k="reis" data-id="${x.id}" role="button" tabindex="0"><span class="t">${esc(x.naam)}</span><span class="s">${esc([x.route,x.van&&fd(pd(x.van))+(x.tot?' – '+fd(pd(x.tot)):'')].filter(Boolean).join(' · '))}</span><span class="row" style="gap:6px;margin-top:4px">${[num(x.nm)!=null&&fN(x.nm)+' NM',num(x.uren)!=null&&fN(x.uren)+' u',num(x.liter)!=null&&fN(x.liter)+' l',(num(x.eur)||0)+(num(x.haven)||0)?'€ '+fN((num(x.eur)||0)+(num(x.haven)||0)):''].filter(Boolean).map(s=>`<span class="pill p-na">${s}</span>`).join('')}</span></div></div>`}
+function lScr(k){const D=LDEF[k],L=[...L_(k)];
+  if(k==='todo')L.sort((a,b)=>(a.done?1:0)-(b.done?1:0));else if(k==='contact')L.sort((a,b)=>(a.soort||'').localeCompare(b.soort||'')||a.naam.localeCompare(b.naam));else if(k==='hist')L.sort((a,b)=>(b.periode||'').localeCompare(a.periode||''));else L.sort((a,b)=>(b.van||'').localeCompare(a.van||''));
+  let body;if(k==='contact'){const g={};L.forEach(x=>(g[x.soort||'Overig']=g[x.soort||'Overig']||[]).push(x));body=Object.entries(g).map(([s,xs])=>`<h2>${esc(s)} · ${xs.length}</h2><div class="card" style="padding-block:0">${xs.map(x=>lRow(k,x)).join('')}</div>`).join('')}
+  else body=L.length?`<div class="card" style="padding-block:0">${L.map(x=>lRow(k,x)).join('')}</div>`:'';
+  return`<button class="btn p" data-a="ladd" data-k="${k}">+ ${D.one[0].toUpperCase()+D.one.slice(1)} toevoegen</button>${body||`<div class="card"><b>Nog leeg.</b><p class="note">Voeg je eerste ${D.one} toe.</p></div>`}${WAVES}`}
+function openL(k,id){const D=LDEF[k],x=id?L_(k).find(y=>y.id===id):{};S.lk=k;S.lid=id||null;
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">${id?esc(D.t):D.one[0].toUpperCase()+D.one.slice(1)+' toevoegen'}</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="kv">${D.f.map(([f,l,ty,req,opts])=>`<div class="f ${ty==='area'||ty==='text'&&req||ty==='sel'?'full':''}"><label for="lf-${f}">${esc(l)}</label>${ty==='area'?`<textarea id="lf-${f}" data-lf="${f}">${esc(x[f]||'')}</textarea>`:ty==='sel'?`<select id="lf-${f}" data-lf="${f}">${opts.map(o=>`<option ${o===x[f]?'selected':''}>${esc(o)}</option>`).join('')}</select>`:`<input id="lf-${f}" data-lf="${f}" type="${ty==='num'?'text':ty}" ${ty==='num'?'inputmode="decimal" class="m"':''} value="${esc(ty==='num'&&num(x[f])!=null?fN(x[f],String(x[f]).includes('.')?2:0):x[f]||'')}">`}</div>`).join('')}</div>
+<p class="note" id="lf-err" style="color:var(--hot)" hidden>Vul het eerste veld in.</p>
+<button class="btn p" data-a="lok">Opslaan</button>${id?(S.conf==='ldel'?`<div class="conf"><b>Verwijderen?</b><button class="btn s d" data-a="ldelok">Ja, verwijder</button><button class="btn s" data-a="ledit" data-k="${k}" data-id="${id}">Annuleren</button></div>`:'<button class="btn d" data-a="ldel">Verwijderen</button>'):''}`;
+  $('#sheet').hidden=false}
+
+/* ---------- Export naar Excel (.xlsx) in huisstijl ---------- */
+let xlp=null;
+function loadXL(){if(xlp)return xlp;const urls=['https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js','https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js'];
+  xlp=new Promise((res,rej)=>{const tryN=i=>{if(window.ExcelJS)return res(window.ExcelJS);if(i>=urls.length){xlp=null;return rej(new Error('ExcelJS'))}const s=document.createElement('script');s.src=urls[i];s.onload=()=>res(window.ExcelJS);s.onerror=()=>tryN(i+1);document.head.appendChild(s)};tryN(0)});return xlp}
+const xd=s=>{const d=pd(s);return d?new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())):null};
+async function buildXlsx(full){const X=await loadXL(),wb=new X.Workbook();wb.creator='Boot paspoort';wb.created=new Date();const b=A.boat,TEAL='FF0B6E78',INK='FF1C2731';
+  const sheet=(name,title,cols,rows)=>{const ws=wb.addWorksheet(name,{views:[{state:'frozen',ySplit:3}],properties:{tabColor:{argb:TEAL}}});
+    ws.mergeCells(1,1,1,Math.max(2,cols.length));const c=ws.getCell(1,1);c.value=title;c.font={name:'Aptos Display',size:16,bold:true,color:{argb:TEAL}};ws.getRow(1).height=26;
+    ws.getCell(2,1).value=`${b.naam} · ${b.code} · ${fd(T)}${full?'':' · versie voor overdracht'}`;ws.getCell(2,1).font={name:'Aptos',size:10,color:{argb:'FF5B6873'}};
+    const h=ws.getRow(3);cols.forEach(([l,w,fmt],i)=>{const cl=h.getCell(i+1);cl.value=l;cl.font={name:'Aptos',bold:true,color:{argb:'FFFFFFFF'}};cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:TEAL}};cl.alignment={vertical:'middle',wrapText:true};ws.getColumn(i+1).width=w||16;if(fmt)ws.getColumn(i+1).numFmt=fmt});h.height=22;
+    rows.forEach((r,ri)=>{const row=ws.addRow(r.map(v=>v===''||v==null?null:v));row.font={name:'Aptos',size:11,color:{argb:INK}};row.alignment={vertical:'top',wrapText:true};if(ri%2)row.eachCell({includeEmpty:true},cl=>{cl.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF1F7F8'}}})});
+    if(rows.length)ws.autoFilter={from:{row:3,column:1},to:{row:3+rows.length,column:cols.length}};return ws};
+  const D='dd-mm-yyyy',E='€ #,##0.00',N='#,##0';
+  const idRows=[['Naam',b.naam],['Paspoortcode',b.code],['Soort',SETS[A.kind].label],['Werf en type',b.type],['Bouwjaar',b.bouwjaar],['Lengte',b.lengte],['Ligplaats',b.ligplaats],['Eigenaar',b.eigenaar],['Draaiuren motor',num(b.urenMotor)],...(A.kind==='motor'?[['Draaiuren generator',num(b.urenGen)]]:[]),...IDF.flatMap(([g,fs])=>idF(fs).filter(f=>full||!['polis','alarm'].includes(f[0])).map(f=>[g+' · '+f[1],f[2]==='date'?xd(b.id[f[0]]):b.id[f[0]]||'']))];
+  sheet('Paspoort','Scheepspaspoort',[['Gegeven',34],['Waarde',48]],idRows);
+  const P=A.parts.filter(p=>!isEmpty(p));
+  sheet('Onderdelen','Onderdelen en onderhoud',[['Systeem',22],['Onderdeel',28],['Merk / leverancier',24],['Type / maat',22],['Onderdeelnr.',16],['Alternatief nr.',16],['Serienr.',18],['Geplaatst',12,D],['Laatste beurt',12,D],['Urenstand laatste beurt',12,N],['Interval mnd',10],['Interval uren',10],['Levensduur jr',10],['Conditie',11],['Status',26],['Notitie',40]],
+    P.map(p=>[SYSK[p.sys].n,p.name,p.merk,p.type,p.pn,p.alt,p.serie,xd(p.geplaatst),xd(p.laatste),num(p.uren),p.iv||null,p.ivu||null,p.life||null,p.cond,dueTxt(p),p.note]));
+  sheet('Onderdelenlijst','Onderdelenlijst · voorraad en bestellen',[['Systeem',22],['Onderdeel',28],['Merk',20],['Onderdeelnr.',16],['Alternatief nr.',16],['Aan boord',10,N],['Minimaal',10,N],['Status',14],['Leverancier',22],['Bestelaantal',11,N],['Besteld op',12,D],['Bestellink',30]],
+    A.parts.filter(inList).map(p=>[SYSK[p.sys].n,p.name,p.merk,p.pn,p.alt,num(p.vr),num(p.vmin),STK[stock(p)][1],p.lev,+p.bq||1,xd(p.bstd),p.url]));
+  const LG=[];A.parts.forEach(p=>p.log.forEach(e=>LG.push([xd(e.d),SYSK[p.sys].n,p.name,e.t,e.b,num(e.u)])));LG.sort((a,b)=>(b[0]||0)-(a[0]||0));
+  sheet('Logboek','Logboek',[['Datum',12,D],['Systeem',22],['Onderdeel',26],['Wat is er gedaan',60],['Uitgevoerd door',24],['Urenstand',11,N]],LG);
+  const fc=fuelCalc();sheet('Brandstof','Tankbeurten en verbruik',[['Datum',12,D],['Urenstand',11,N],['Plaats',26],['Liters',10,'#,##0.0'],['Bedrag',12,E],['Prijs per liter',12,'€ #,##0.000'],['Verbruik l/u sinds vorige',14,'#,##0.0']],fc.rows.map(f=>[xd(f.d),num(f.u),f.pl,+f.l||0,+f.e||0,f.l&&f.e?f.e/f.l:null,f.v]));
+  const DC=A.docs.filter(d=>full||d.vis!=='vertrouwelijk');
+  sheet('Documenten','Documenten',[['Titel',32],['Soort',24],['Datum',12,D],['Bedrag',12,E],['Leverancier / uitgever',24],['Onderdeel',22],['Zichtbaarheid',14],['Geldig tot',12,D],['Pagina’s',9],['Notitie',36]],
+    DC.map(d=>[d.titel||SO[d.soort]?.[1],SO[d.soort]?.[1],xd(d.datum),num(d.bedrag),d.wie,(A.parts.find(p=>p.id===d.part)||{}).name||'',d.vis==='vertrouwelijk'?'Vertrouwelijk':'Algemeen',xd(d.tot),d.files.length,d.note]));
+  if(full){sheet('To do','To do',[['Klus',40],['Wie',16],['Gereed voor',12,D],['Klaar',8],['Notitie',40]],L_('todo').map(x=>[x.t,x.wie,xd(x.datum),x.done?'ja':'',x.note]));
+    sheet('Contacten','Contacten',[['Naam',28],['Bedrijf of rol',26],['Soort',22],['Telefoon',18],['E-mail',26],['Plaats of boot',22],['Datum',12,D],['Notitie',40]],L_('contact').map(x=>[x.naam,x.rol,x.soort,x.tel,x.mail,x.plaats,xd(x.datum),x.note]))}
+  sheet('Reizen','Reizen',[['Reis',30],['Route',30],['Van',12,D],['Tot',12,D],['NM',9,N],['Motoruren',10,N],['Liters',10,N],['Brandstof',12,E],['Havengeld',12,E],['Dagen',8,N],['Notitie',36]],L_('reis').map(x=>[x.naam,x.route,xd(x.van),xd(x.tot),num(x.nm),num(x.uren),num(x.liter),num(x.eur),num(x.haven),num(x.dagen),x.note]));
+  sheet('Historie','Historie van het schip',[['Titel',30],['Periode',14],['Plaats',16],['Verhaal',80],['Oorspronkelijke tekst',80]],L_('hist').map(x=>[x.titel,x.periode,x.plaats,x.tekst,x.orig]));
+  return wb.xlsx.writeBuffer()}
+async function saveFile(name,data){try{const dl=window.claude&&window.claude.use?await Promise.race([window.claude.use('downloads'),new Promise(r=>setTimeout(()=>r(null),4000))]):null;
+    if(dl){await dl.save({filename:name,data});return'saved'}}catch(e){if(e&&e.code==='declined')return'declined';if(e&&e.code==='host_unavailable'){toast('Opslaan lukt niet in deze app. Open Boot paspoort in de browser.');return'fail'}}
+  try{const u=URL.createObjectURL(data instanceof Blob?data:new Blob([data])),a=document.createElement('a');a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000);return'saved'}catch(e){return'fail'}}
+async function exportXlsx(full){toast('Excel-bestand maken…');try{const buf=await buildXlsx(full);const name=`Boot paspoort ${A.boat.naam}${full?'':' - overdracht'} ${ymd(T)}.xlsx`.replace(/[\\/:*?"<>|]/g,'');
+    const r=await saveFile(name,new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));toast(r==='saved'?'Excel-bestand opgeslagen':r==='declined'?'Opslaan geannuleerd':'Opslaan lukt hier niet')}catch(e){toast('Excel maken lukt niet. Controleer je internetverbinding.')}}
+
+/* ---------- Startbestanden (foto's uit de Excel) één keer op het toestel zetten ---------- */
+async function seedFiles(){if(!SEED||!SEED.files||A.seeded)return;try{for(const[k,u]of Object.entries(SEED.files)){const s=atob(u.split(',')[1]),ar=new Uint8Array(s.length);for(let i=0;i<s.length;i++)ar[i]=s.charCodeAt(i);const b=new Blob([ar],{type:'image/jpeg'});await fput(k,b);const im=await loadImg(b);await fput(k+'-t',await shrink(im,240,.75))}A.seeded=true;save();render()}catch(e){}}
+
+/* ---------- Back-up, herstel en overdracht (zip met paspoort.json + bestanden) ---------- */
+let zp=null;
+function loadZip(){if(zp)return zp;const urls=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
+  zp=new Promise((res,rej)=>{const tryN=i=>{if(window.JSZip)return res(window.JSZip);if(i>=urls.length){zp=null;return rej(new Error('JSZip'))}const s=document.createElement('script');s.src=urls[i];s.onload=()=>res(window.JSZip);s.onerror=()=>tryN(i+1);document.head.appendChild(s)};tryN(0)});return zp}
+function handoverCopy(){const a=JSON.parse(JSON.stringify(A));a.docs=a.docs.filter(d=>d.vis!=='vertrouwelijk');['polis','alarm'].forEach(k=>delete a.boat.id[k]);a.boat.eigenaar='';a.boat.vrm='';a.lists={reis:a.lists.reis||[],hist:a.lists.hist||[]};a.parts.forEach(p=>{p.bst='';p.bstd=''});a.overdracht={datum:ymd(T)};return a}
+async function buildZip(kind){const Z=await loadZip(),z=new Z(),data=kind==='overdracht'?handoverCopy():A;
+  z.file('paspoort.json',JSON.stringify({app:'Boot paspoort',type:kind,versie:3,gemaakt:new Date().toISOString(),data},null,1));
+  const ks=new Set();data.docs.forEach(d=>d.files.forEach(f=>{ks.add(f.k);if(f.thumb)ks.add(f.k+'-t')}));if(data.boat.zfoto)ks.add(data.boat.zfoto);
+  let miss=0;for(const k of ks){const b=await fget(k).catch(()=>null);if(b)z.file('bestanden/'+k,b);else miss++}
+  if(kind==='overdracht'){try{const saveA=A;A=data;const x=await buildXlsx(false);A=saveA;z.file(`Boot paspoort ${data.boat.naam} - overdracht.xlsx`,x)}catch(e){}}
+  return{blob:await z.generateAsync({type:'blob',compression:'DEFLATE',compressionOptions:{level:6}}),miss}}
+const zipName=kind=>`${kind==='overdracht'?'Overdracht':'Back-up'} Boot paspoort ${A.boat.naam} ${ymd(T)}.zip`.replace(/[\\/:*?"<>|]/g,'');
+async function exportZip(kind){toast(kind==='overdracht'?'Overdrachtspakket maken…':'Back-up maken…');try{const{blob,miss}=await buildZip(kind);const r=await saveFile(zipName(kind),blob);
+  if(r==='saved'&&kind!=='overdracht'){A.lastBackup=new Date().toISOString();save();render()}toast(r==='saved'?(kind==='overdracht'?'Overdrachtspakket opgeslagen':'Back-up opgeslagen')+(miss?` (${miss} bestand(en) niet gevonden)`:''):r==='declined'?'Opslaan geannuleerd':'Opslaan lukt hier niet')}catch(e){toast('Maken lukt niet. Controleer je internetverbinding.')}}
+async function readPack(file){const Z=await loadZip();let meta,z=null;
+  if(/\.json$/i.test(file.name)||file.type==='application/json')meta=JSON.parse(await file.text());else{z=await Z.loadAsync(file);const j=z.file('paspoort.json');if(!j)throw new Error('Geen paspoort.json in dit bestand');meta=JSON.parse(await j.async('string'))}
+  if(!meta||meta.app!=='Boot paspoort'||!meta.data||!meta.data.parts)throw new Error('Dit is geen Boot paspoort-bestand');return{meta,z}}
+let PACK=null;
+async function pickPack(file){try{PACK=await readPack(file);const d=PACK.meta.data;S.tab=A?S.tab:'start';
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">${PACK.meta.type==='overdracht'?'Overdrachtspakket inlezen':'Back-up terugzetten'}</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="card"><b>${esc(d.boat.naam)}</b><p class="note" style="margin:4px 0 0">${esc([d.boat.type,d.boat.code,'gemaakt '+fd(new Date(PACK.meta.gemaakt))].filter(Boolean).join(' · '))}<br>${d.parts.filter(p=>!isEmpty(p)).length} onderdelen ingevuld · ${d.docs.length} documenten · ${(d.fuel||[]).length} tankbeurten</p></div>
+${A?`<div class="conf"><b>Dit vervangt ${esc(A.boat.naam)} op dit toestel.</b><span class="note">Maak eerst een back-up als je de huidige gegevens wilt bewaren.</span></div>`:''}
+<button class="btn p" data-a="packok">${PACK.meta.type==='overdracht'?'Paspoort overnemen':'Terugzetten'}</button>`;$('#sheet').hidden=false}catch(e){toast(e.message||'Dit bestand kan niet worden gelezen')}}
+async function applyPack(){if(!PACK)return;const{meta,z}=PACK;toast('Inlezen…');try{if(z){const fs=Object.values(z.files).filter(f=>f.name.startsWith('bestanden/')&&!f.dir);for(const f of fs){await fput(f.name.slice(10),await f.async('blob'))}}
+  A=norm(meta.data);if(meta.type==='overdracht'){A.overgenomen={datum:ymd(T)}}A.seeded=true;setKind();save();URLS.clear();PACK=null;$('#sheet').hidden=true;toast(meta.type==='overdracht'?'Welkom aan boord van '+A.boat.naam:'Back-up teruggezet');go({tab:'home',zone:null,filt:'alle',q:''})}catch(e){toast('Inlezen mislukt: '+(e.message||''))}}
+
+/* ---------- OneDrive: back-up via je Microsoft 365-koppeling in Claude ---------- */
+const OD='Microsoft 365';let MCP=null;
+(async()=>{try{if(window.claude&&window.claude.use){MCP=await Promise.race([window.claude.use('mcp'),new Promise(r=>setTimeout(()=>r(null),15000))]);if(MCP&&S.tab==='delen')render()}}catch(e){MCP=null}})();
+const objs=x=>{if(x&&typeof x==='object')return Array.isArray(x)?x:[x];const s=String(x||'');const m=s.match(/\{[^{}]*\}/g)||[];return m.map(j=>{try{return JSON.parse(j)}catch(e){return null}}).filter(Boolean)};
+async function odFolder(){if(A.od&&A.od.drive)return A.od;const r=await MCP.callTool(OD,'sharepoint_folder_search',{name:'Boot paspoort',limit:20});
+  const f=objs(r.payload??(r.content||[]).map(c=>c.text).join('')).find(o=>o.driveId&&o.id&&/boot\s*paspoort/i.test(o.name||'')&&/claude/i.test(o.folderPath||''))||objs(r.payload).find(o=>o.driveId&&/boot\s*paspoort/i.test(o.name||''));
+  if(!f)throw{code:'nofolder'};A.od={drive:f.driveId,folder:f.id};save();return A.od}
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(blob)});
+async function oneDrive(){if(!MCP)return toast('OneDrive werkt alleen als je de app in Claude opent');S.odBusy=true;render();
+  try{const od=await odFolder(),{blob}=await buildZip('backup'),name=zipName('backup');let how='zip';
+    try{const lt=await MCP.listTools();if(lt.fileArgs)await MCP.callTool(OD,'sharepoint_upload_file',{driveId:od.drive,parentItemId:od.folder,filename:name,conflictBehavior:'replace',contentBase64:{$file:{data:blob,name,type:'application/zip'}}});
+      else if(blob.size<700000)await MCP.callTool(OD,'sharepoint_upload_file',{driveId:od.drive,parentItemId:od.folder,filename:name,conflictBehavior:'replace',contentBase64:await b64(blob)});else throw{code:'big'}}
+    catch(e){if(e&&['needs_reauth','server_not_connected','not_in_manifest','approval_required','blocked_by_policy','selection_required'].includes(e.code))throw e;how='json';
+      const jn=`Back-up Boot paspoort ${A.boat.naam} ${ymd(T)}.json`.replace(/[\\/:*?"<>|]/g,'');await MCP.callTool(OD,'sharepoint_upload_file',{driveId:od.drive,parentItemId:od.folder,filename:jn,conflictBehavior:'replace',content:JSON.stringify({app:'Boot paspoort',type:'backup',versie:3,gemaakt:new Date().toISOString(),data:A})})}
+    A.lastOD=new Date().toISOString();A.lastBackup=A.lastOD;save();toast(how==='zip'?'Back-up staat in OneDrive':'Gegevens staan in OneDrive (zonder documenten: te groot)')}
+  catch(e){const c=e&&e.code;toast(c==='nofolder'?'Map Claude/Boot paspoort niet gevonden in OneDrive':c==='needs_reauth'?'Verbind Microsoft 365 opnieuw in Claude → Instellingen → Connectors':c==='server_not_connected'?'Voeg Microsoft 365 toe in Claude → Instellingen → Connectors':c==='approval_required'||c==='not_in_manifest'?'Geef de app toestemming voor OneDrive en probeer opnieuw':c==='server_unavailable'?'OneDrive reageert niet, probeer het zo nog eens':'OneDrive-back-up mislukt'+(e&&e.message?': '+String(e.message).slice(0,80):''))}
+  S.odBusy=false;render()}
+
+/* ---------- Zonekaart: eigen foto met verschuifbare, hernoembare punten ---------- */
+const zDef=z=>{const [x,y,l,dx,an]=HSPOS[A.kind][z];return{x:x/4,y:y/2.9,l,side:an==='end'?'l':'r',on:true}};
+function zcfg(){A.zones=A.zones||{};Object.keys(ZONES).forEach(z=>{A.zones[z]={...zDef(z),...(A.zones[z]||{})}});return A.zones}
+function zoneMap(){const Z=zcfg(),foto=A.boat.zfoto;
+  const mk=Object.entries(Z).filter(([z,c])=>c.on&&ZONES[z]).map(([z,c])=>{const n=A.parts.filter(p=>SYSK[p.sys]&&SYSK[p.sys].z===z&&st(p)==='actie').length;
+    return`<button class="zm ${n?'hot':''} ${c.side==='l'?'l':''}" data-a="zone" data-z="${z}" style="left:${c.x}%;top:${c.y}%" aria-label="${esc(c.l)}: ${n} met actie"><i>${n||'✓'}</i><span>${esc(c.l)}</span></button>`}).join('');
+  return`<div class="zmap ${S.zedit?'edit':''}" id="zmap">${foto?`<img data-full="${esc(foto)}" alt="Foto van ${esc(A.boat.naam)} met onderhoudszones">`:shipSvg(true)}${mk}</div>
+<div class="row">${S.zedit?'<button class="btn s p" data-a="zedit">Klaar</button><button class="btn s" data-a="zlab">Namen en zones</button><button class="btn s" data-a="zreset">Standaardplekken</button>':`<label class="btn s">${foto?'Andere foto':'+ Eigen foto van je schip'}<input type="file" accept="image/*" id="zfoto" hidden></label><button class="btn s" data-a="zedit">Punten verschuiven</button>`}${foto&&!S.zedit?'<button class="btn s" data-a="znofoto">Tekening gebruiken</button>':''}</div>`}
+function openZlab(){const Z=zcfg();$('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Namen en zones</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<p class="note" style="margin:0">Geef elk punt een eigen naam, kies aan welke kant het label staat, of zet een punt uit.</p>
+${Object.entries(Z).filter(([z])=>ZONES[z]).map(([z,c])=>`<div class="card kv"><div class="f full"><label for="zl-${z}">Naam van het punt · ${esc(ZONES[z])}</label><input id="zl-${z}" data-zl="${z}" value="${esc(c.l)}"></div>
+<div class="f"><label for="zs-${z}">Label</label><select id="zs-${z}" data-zs="${z}"><option value="r" ${c.side!=='l'?'selected':''}>Rechts van punt</option><option value="l" ${c.side==='l'?'selected':''}>Links van punt</option></select></div>
+<div class="f"><label for="zo-${z}">Tonen</label><select id="zo-${z}" data-zo="${z}"><option value="1" ${c.on?'selected':''}>Ja</option><option value="" ${c.on?'':'selected'}>Nee</option></select></div></div>`).join('')}
+<button class="btn p" data-a="zlabok">Opslaan</button>`;$('#sheet').hidden=false}
+let drag=null;
+document.addEventListener('pointerdown',e=>{const m=e.target.closest('.zmap.edit .zm');if(!m)return;e.preventDefault();drag={m,z:m.dataset.z,box:$('#zmap').getBoundingClientRect(),moved:false};m.setPointerCapture(e.pointerId)});
+document.addEventListener('pointermove',e=>{if(!drag)return;const b=drag.box,x=Math.min(97,Math.max(3,(e.clientX-b.left)/b.width*100)),y=Math.min(96,Math.max(4,(e.clientY-b.top)/b.height*100));drag.m.style.left=x+'%';drag.m.style.top=y+'%';drag.x=x;drag.y=y;drag.moved=true});
+document.addEventListener('pointerup',()=>{if(!drag)return;if(drag.moved){const c=zcfg()[drag.z];c.x=+drag.x.toFixed(1);c.y=+drag.y.toFixed(1);save()}drag=null});
+
+function start(){const k=S.kind;
+  return`<section class="hero"><div class="brand"><img src="logo.png" alt="Bora Bora"></div><div><div class="hname">Boot paspoort</div><div class="hmeta">Alles over je schip op één plek: identiteit, verzekering, onderhoud, brandstof en historie. Kies wat voor boot je vaart, dan staan de juiste systemen en onderdelen klaar.</div></div></section>
+<h2>Wat voor boot vaar je?</h2><div class="kinds">${['motor','zeil'].map(x=>`<button class="kind" data-a="kind" data-v="${x}" aria-pressed="${k===x}">${KICON[x]}<b>${SETS[x].label}</b><span>${x==='motor'?'Machinekamer, generator, verwarming en onderhoud op draaiuren':'Mast, staand en lopend want, zeilen en een hulpmotor'}</span></button>`).join('')}</div>
+<div class="f"><label for="s-naam">Naam van je boot</label><input id="s-naam" value="${esc(S.naam)}" placeholder="Bijv. Bora Bora" autocomplete="off"></div>
+<button class="btn p" data-a="new">Paspoort voor mijn ${k==='motor'?'motorboot':'zeilboot'} aanmaken</button>
+<label class="btn">Overdrachtspakket of back-up inlezen<input type="file" accept=".zip,.json,application/zip,application/json" data-pack="1" hidden></label>
+${A?'<button class="btn" data-a="tab" data-t="delen">Annuleren, terug naar '+esc(A.boat.naam)+'</button>':''}`}
+
+/* ---------- Naam + beeld ---------- */
+function coverSvg(){return`<svg class="ship" viewBox="0 0 400 300" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><defs><linearGradient id="cv-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B6E78"/><stop offset=".6" stop-color="#3FB6BE"/><stop offset="1" stop-color="#9FE0E4"/></linearGradient><linearGradient id="cv-sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B6E78"/><stop offset="1" stop-color="#06343A"/></linearGradient></defs>
+<rect width="400" height="300" fill="url(#cv-sky)"/><circle cx="322" cy="150" r="30" fill="#FFFFFF" opacity=".55"/>
+<path d="M0 180 Q40 171 80 177 L130 175 Q170 168 210 178 Z" fill="#0B6E78" opacity=".45"/><rect y="177" width="400" height="20" fill="#3FB6BE"/>
+<g transform="translate(36 33) scale(.8)">${DRAW[A.kind]}</g>
+<path d="M0 192 Q25 187 50 192 T100 192 T150 192 T200 192 T250 192 T300 192 T350 192 T400 192 V300 H0Z" fill="url(#cv-sea)"/>
+<path d="M290 206 q11 -6 22 0 t22 0 t22 0 M300 218 q11 -6 22 0 t22 0" stroke="#9FE0E4" stroke-width="3" fill="none" stroke-linecap="round" opacity=".7"/></svg>`}
+function cover(){const b=A.boat,port=b.id.haven||b.ligplaats,meta=[b.type,b.bouwjaar&&'bouwjaar '+b.bouwjaar,b.lengte].filter(Boolean).join(' · ');
+  return`<section class="cover">${b.foto?`<img src="${esc(b.foto)}" alt="Foto van ${esc(b.naam)}">`:coverSvg()}
+<div class="top"><span class="glass" style="font-family:var(--fm);cursor:default">${esc(b.code)}</span><label class="glass">${b.foto?'Foto wijzigen':'+ Foto van je schip'}<input id="cfoto" type="file" accept="image/*" hidden></label></div>
+<div class="nm"><input class="ship-name" id="cname" value="${esc(b.naam==='Mijn boot'?'':b.naam)}" placeholder="Naam van je schip" aria-label="Naam van het schip" autocomplete="off" enterkeyhint="done">${port?`<div class="port">${esc(port)}</div>`:''}<div class="tag">${esc(meta)}</div></div></section>`}
+
+/* ---------- Scheepspaspoort: identiteit, verzekering, thuishaven, bouw ---------- */
+const IDF=[['Identificatie',[['cin','CE- / CIN-nummer','m'],['cecat','CE-ontwerpcategorie'],['zeilnr','Zeilnummer','m','zeil'],['call','Roepletters (call sign)','m'],['mmsi','MMSI','m'],['atis','ATIS-code','m'],['reg','Registratie / brandmerk'],['vlag','Vlag']]],
+['Verzekering',[['verz','Verzekeraar'],['polis','Polisnummer','m'],['dekking','Dekking'],['vaargebied','Vaargebied'],['verzTot','Geldig tot','date'],['alarm','Telefoon verzekeraar','m']]],
+['Thuishaven',[['haven','Thuishaven'],['box','Ligplaats / box'],['havenTel','Havenkantoor','m']]],
+['Bouw en maten',[['werf','Werf'],['ontwerp','Ontwerper'],['bouwnr','Bouwnummer','m'],['breedte','Breedte'],['diepgang','Diepgang'],['doorvaart','Doorvaarthoogte'],['gewicht','Waterverplaatsing'],['motorId','Motor'],['tanks','Tanks']]]];
+const idF=fs=>fs.filter(f=>!f[3]||f[3]===A.kind);
+const idVal=(k,t)=>{const v=A.boat.id[k];if(!v)return'';return t==='date'?fd(pd(v)):v};
+function insStat(){const d=pd(A.boat.id.verzTot);if(!d)return null;const days=(d-T)/864e5;return{s:days<0?'actie':days<=60?'binnenkort':'ok',d}}
+function idLines(){const I=A.boat.id;return IDF.flatMap(([g,fs])=>idF(fs).filter(f=>I[f[0]]).map(f=>f[1]+': '+idVal(f[0],f[2])))}
+function mrz(){const c=s=>String(s||'').normalize('NFD').replace(/[̀-ͯ]/g,'').toUpperCase().replace(/[^A-Z0-9]/g,'<'),I=A.boat.id;
+  const l1=('BP<'+c(A.boat.naam)+'<<'+(A.kind==='motor'?'MOTORJACHT':'ZEILJACHT')).padEnd(44,'<').slice(0,44);
+  const l2=(c(A.boat.code)+'<'+c(I.cin)+'<'+c(I.mmsi)+'<'+c(I.call)).padEnd(44,'<').slice(0,44);return esc(l1)+'<br>'+esc(l2)}
+function passport(){const I=A.boat.id,ins=insStat(),filled=IDF.reduce((a,[g,fs])=>a+idF(fs).filter(f=>I[f[0]]).length,0);
+  const cell=([k,l,t])=>{const v=idVal(k,t);return`<div><span>${esc(l)}</span>${v?`<b>${esc(v)}</b>`:'<b class="e">Nog invullen</b>'}</div>`};
+  const grp=([g,fs])=>`<div class="grp">${g}</div><div class="idg">${idF(fs).map(cell).join('')}</div>`;
+  return`<section class="pp" aria-label="Scheepspaspoort"><div class="ph"><b>Scheepspaspoort</b><div class="row"><button class="btn s" data-a="idedit">Bewerken</button><button class="btn s" data-a="tab" data-t="delen">Delen</button></div></div>
+${ins&&ins.s!=='ok'?`<div class="sum ${ins.s}" style="padding:10px 12px"><span class="dot ${ins.s}"></span><div><b style="font-size:15px">${ins.s==='actie'?'Verzekering verlopen':'Verzekering verloopt binnenkort'}</b><span>${ins.s==='actie'?'Sinds ':'Geldig tot '}${fd(ins.d)}${I.verz?' · '+esc(I.verz):''}</span></div></div>`:''}
+${filled?'':'<p class="note" style="margin:0">Tik op Bewerken en vul CIN-nummer, roepletters, MMSI en je verzekering in. Dan heb je alles bij de hand bij sluis, havenmeester of schade.</p>'}
+${grp(IDF[0])}${grp(IDF[1])}${grp(IDF[2])}
+<details><summary class="grp" style="cursor:pointer;margin:0;list-style:none;min-height:32px;display:flex;align-items:center">Bouw en maten ›</summary><div class="idg" style="margin-top:10px">${idF(IDF[3][1]).map(cell).join('')}</div></details>
+<div class="mrz" aria-hidden="true">${mrz()}</div></section>`}
+function openId(){const b=A.boat,I=b.id;$('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Scheepspaspoort bewerken</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="kv"><div class="f full"><label for="i-naam">Naam van het schip</label><input id="i-naam" data-i="naam" value="${esc(b.naam)}"></div></div>
+${IDF.map(([g,fs])=>`<h2>${g}</h2><div class="kv">${idF(fs).map(([k,l,t])=>`<div class="f"><label for="i-${k}">${esc(l)}</label><input id="i-${k}" data-i="${k}"${t==='date'?' type="date"':''}${t==='m'?' class="m"':''} value="${esc(I[k]||'')}"></div>`).join('')}</div>`).join('')}
+${b.foto?'<button class="btn d" data-a="nofoto">Foto van het schip verwijderen</button>':''}
+<button class="btn p" data-a="idok">Opslaan</button>`;$('#sheet').hidden=false;setTimeout(()=>$('#i-naam').focus(),50)}
+
+/* ---------- Victron VRM (voorbeeldwaarden; live data vraagt een koppeling met VRM) ---------- */
+const VD={motor:{shore:true,acin:2310,solar:640,solarDay:2.8,soc:86,v:26.6,amp:12.4,load:1180},zeil:{shore:false,acin:0,solar:185,solarDay:0.9,soc:74,v:12.9,amp:6.1,load:42}};
+function vrmBody(){const d=VD[A.kind],w=x=>Math.max(0,Math.round(x*(1+(Math.random()-.5)*.06)));const solar=w(d.solar),load=w(d.load),acin=d.shore?w(d.acin):0;
+  return`<div class="vg"><div class="vt"><span>Walstroom</span><b>${d.shore?fN(acin)+' W':'Los'}</b><small>${d.shore?'Aangesloten · 230 V':'Niet aangesloten'}</small></div>
+<div class="vt"><span>Zonnepanelen</span><b>${fN(solar)} W</b><small>${fN(d.solarDay,1)} kWh vandaag</small></div>
+<div class="vt"><span>Accu</span><b>${d.soc} %</b><div class="bar"><i style="width:${d.soc}%"></i></div><small>${fN(d.v,1)} V · laadt ${fN(d.amp,1)} A</small></div>
+<div class="vt"><span>Verbruik aan boord</span><b>${fN(load)} W</b><small>${d.shore?'Gedekt door walstroom':'Uit accu en zon'}</small></div></div>`}
+function energie(){const id=A.boat.vrm||'';
+  return`<h2>Aan boord nu</h2><section class="vrm" aria-label="Energie via Victron VRM"><div class="vh"><b>Energie · Victron VRM</b><span class="live"><i></i>Voorbeeldwaarden</span></div><div id="vrmv">${vrmBody()}</div>
+<p style="margin:0;font-size:13px;color:#A9D3D6">Later komen hier je live waarden uit VRM. ${id?`<a href="https://vrm.victronenergy.com/installation/${encodeURIComponent(id)}/dashboard">Open je VRM-dashboard ›</a>`:'Vul je VRM-installatie-ID in voor een snelkoppeling naar je dashboard.'}</p>
+<div class="f"><label for="vrm-id">VRM-installatie-ID</label><input id="vrm-id" class="m" inputmode="numeric" value="${esc(id)}" placeholder="Staat in de VRM-url"></div></section>`}
+
+function home(){const P=A.parts,s=stats(P),tot=P.length,fill=tot-s.leeg,pct=Math.round(fill/tot*100);
+  const logs=P.reduce((a,p)=>a+p.log.length,0);
+  const next=P.filter(hasDue).sort((a,b)=>sortKey(a)-sortKey(b)).slice(0,5);const b=A.boat,mot=A.kind==='motor';
+  const fc=fuelCalc(),lf=fc.rows[fc.rows.length-1];
+  return`${cover()}
+${energie()}
+${passport()}
+<h2>Documenten</h2><div class="card list" style="padding-block:0"><button class="lr" data-a="tab" data-t="docs"><span class="lt"><span class="t">${A.docs.length?A.docs.length+' documenten':'Nog geen documenten'}</span><span class="s">${A.docs.length?A.docs.filter(d=>d.vis==='vertrouwelijk').length+' vertrouwelijk · '+A.docs.filter(d=>d.vis!=='vertrouwelijk').length+' algemeen':'Polis, aankoopnota en facturen toevoegen'}</span></span><span class="chev">›</span></button></div>
+<h2>Onderhoud</h2><section class="hero"><div class="hours"><span>Draaiuren: motor <span class="code">${fU(b.urenMotor)}</span>${mot?` · generator <span class="code">${fU(b.urenGen)}</span>`:''}</span><button class="btn s" data-a="uren">Bijwerken</button></div>
+<div><div class="row" style="justify-content:space-between;font-size:14px;font-weight:700"><span>Paspoort ${pct}% compleet</span><span class="note">${fill} van ${tot} onderdelen</span></div><div class="bar" style="margin-top:6px"><b style="width:${pct}%"></b></div></div>
+<div class="kpis"><button class="kpi hot" data-a="flt" data-f="actie"><b>${s.actie}</b><span>Actie nodig</span></button><button class="kpi warn" data-a="flt" data-f="binnenkort"><b>${s.binnenkort}</b><span>Binnenkort</span></button><button class="kpi" data-a="flt" data-f="leeg"><b>${s.leeg}</b><span>Nog invullen</span></button><button class="kpi" data-a="tab" data-t="log"><b>${logs}</b><span>Logregels</span></button></div></section>
+<h2>Tik op een zone van je schip</h2>${zoneMap()}
+<div class="legend"><span><i style="background:var(--hot)"></i>actie nodig (aantal)</span><span><i style="background:var(--acc)"></i>op orde</span></div>
+<h2>Eerst aan de beurt</h2><div class="card list" style="padding-block:0">${next.map(partRow).join('')||'<p class="note">Nog geen onderhoud gepland. Vul bij een onderdeel de laatste beurt in, met datum of urenstand.</p>'}</div>
+<button class="btn" data-a="tab" data-t="plan">Hele onderhoudsplanning</button>
+<h2>Brandstof</h2><div class="card list" style="padding-block:0"><button class="lr" data-a="tab" data-t="tank"><span class="lt"><span class="t">${fc.avg!=null?fN(fc.avg,1)+' liter per draaiuur':'Nog geen verbruik berekend'}</span><span class="s">${lf?'Laatst getankt '+fd(pd(lf.d))+' · '+fN(lf.l)+' l':'Houd je tankbeurten bij en zie je verbruik'}</span></span><span class="chev">›</span></button></div>
+<h2>Meer</h2><div class="card list" style="padding-block:0">${[['todo','To do',L_('todo').filter(x=>!x.done).length+' open'],['contact','Contacten',L_('contact').length+' contacten'],['reis','Reizen',L_('reis').length+' reizen'],['hist','Historie',L_('hist').length+' verhalen'],['delen','Delen en exporteren','Excel, tekst en overdracht']].map(([k,l,s])=>`<button class="lr" data-a="tab" data-t="${k}"><span class="lt"><span class="t">${l}</span><span class="s">${s}</span></span><span class="chev">›</span></button>`).join('')}</div>
+${WAVES}`}
+
+function pas(){const q=S.q.trim().toLowerCase();
+  const match=p=>{if(S.zone&&SYSK[p.sys].z!==S.zone)return false;const s=st(p);
+    if(S.filt==='actie'&&s!=='actie')return false;if(S.filt==='binnenkort'&&s!=='binnenkort')return false;if(S.filt==='leeg'&&s!=='leeg')return false;
+    return!q||(p.name+' '+p.merk+' '+p.type+' '+p.serie+' '+p.pn+' '+p.alt+' '+SYSK[p.sys].n).toLowerCase().includes(q)};
+  const F=[['alle','Alles'],['actie','Actie nodig'],['binnenkort','Binnenkort'],['leeg','Nog leeg']];
+  const groups=SYS.map(s=>{const ps=A.parts.filter(p=>p.sys===s.k&&match(p));if(!ps.length)return'';const all=A.parts.filter(p=>p.sys===s.k),ss=stats(all);
+    return`<details class="sys" ${q||S.filt!=='alle'||S.zone?'open':''}><summary><span class="nm">${esc(s.n)}</span>${ss.actie?`<span class="pill p-hot">${ss.actie} actie</span>`:''}<span class="ct">${all.length-ss.leeg}/${all.length}</span><span class="chev">⌄</span></summary><div class="list">${ps.map(partRow).join('')}</div>
+<button class="btn s" style="margin:4px 0 14px" data-a="add" data-sys="${s.k}">+ Onderdeel toevoegen aan ${esc(s.n.toLowerCase())}</button></details>`}).join('');
+  return`<input class="search" id="q" type="search" placeholder="Zoek onderdeel, merk, onderdeel- of serienummer" value="${esc(S.q)}" aria-label="Zoeken">
+<div class="chips">${F.map(([k,l])=>`<button class="chip" data-a="flt" data-f="${k}" aria-pressed="${S.filt===k}">${l}</button>`).join('')}</div>
+${S.zone?`<div class="row"><span class="pill p-na" style="font-size:14px;padding:6px 10px">Zone: ${esc(ZONES[S.zone])}</span><button class="btn s" data-a="zone" data-z="">× Toon hele schip</button></div>`:''}
+${groups||'<div class="card"><b>Niets gevonden.</b><p class="note">Pas het filter of de zoekterm aan, of voeg het onderdeel zelf toe met de plusknop.</p></div>'}`}
+
+function plan(){const P=A.parts.filter(p=>hasDue(p)||p.cond==='defect');const by={actie:[],binnenkort:[],ok:[]};
+  P.forEach(p=>{const s=st(p);(by[s]||by.ok).push(p)});Object.values(by).forEach(l=>l.sort((a,b)=>sortKey(a)-sortKey(b)));
+  const unk=A.parts.filter(p=>!isEmpty(p)&&!hasDue(p)&&(p.iv>0||p.ivu>0)&&p.cond!=='defect');
+  const row=p=>{const u=due(p);return`<div class="lr" style="cursor:default"><span class="dot ${st(p)}"></span><button class="lt" data-a="open" data-id="${p.id}" style="all:unset;flex:1;cursor:pointer;display:flex;flex-direction:column"><span class="t">${esc(p.name)}</span><span class="s">${esc(SYSK[p.sys].n)} · ${esc(dueTxt(p))}</span></button><button class="btn s" data-a="done" data-id="${p.id}">${u&&u.k==='vervangen'&&!hFirst(p)?'Vervangen':'Gedaan'}</button></div>`};
+  const sec=(t,l,e)=>`<h2>${t} · ${l.length}</h2><div class="card list" style="padding-block:0">${l.map(row).join('')||`<p class="note">${e}</p>`}</div>`;
+  return`${segTabs()}<p class="note" style="margin:0">Termijnen zijn richtwaarden per onderdeel: een interval in maanden, in draaiuren of allebei, en wat het eerst komt telt. Je past ze per onderdeel aan. Met <b>Gedaan</b> zet je de laatste beurt op vandaag en de huidige urenstand, en schrijf je een logregel.</p>
+<div class="hours card"><span>Urenteller nu: motor <span class="code">${fU(A.boat.urenMotor)}</span>${A.kind==='motor'?` · generator <span class="code">${fU(A.boat.urenGen)}</span>`:''}</span><button class="btn s" data-a="uren">Bijwerken</button></div>
+${sec('Actie nodig',by.actie,'Niets achterstallig.')}${sec('Binnenkort',by.binnenkort,'Niets binnen drie maanden of 25 draaiuren.')}${sec('Later',by.ok,'Nog niets gepland.')}
+${unk.length?`<h2>Datum of urenstand onbekend · ${unk.length}</h2><div class="card list" style="padding-block:0">${unk.map(partRow).join('')}</div>`:''}`}
+
+function logScr(){const L=[];A.parts.forEach(p=>p.log.forEach((e,i)=>L.push({...e,p,i})));L.sort((a,b)=>a.d<b.d?1:-1);
+  return`<p class="note" style="margin:0">Alles wat er aan de boot gebeurd is, nieuwste eerst.</p>
+<div class="card"><div class="log">${L.map(e=>{const d=pd(e.d);return`<div class="le"><div class="ld">${d.getDate()}<small>${MND[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</small></div><div class="tx"><a data-a="open" data-id="${e.p.id}">${esc(e.p.name)}</a><p>${esc(e.t)}</p>${byTag(e)}${uTag(e)}</div></div>`}).join('')||'<p class="note">Nog geen logregels. Open een onderdeel en voeg er een toe.</p>'}</div></div>`}
+
+function tank(){const c=fuelCalc(),R=[...c.rows].reverse();
+  return`<p class="note" style="margin:0">Voeg elke tankbeurt toe met de urenstand. Het verbruik wordt berekend tussen twee tankbeurten. Dat klopt alleen als je steeds volgooit, en een generator of kachel op dezelfde tank telt mee.</p>
+<div class="kpis two"><div class="kpi"><b>${c.avg!=null?fN(c.avg,1):'–'}</b><span>Liter per draaiuur${c.hrs?' (over '+fN(c.hrs)+' u)':''}</span></div><div class="kpi"><b>${c.lit?fN(c.eur/c.lit,2):'–'}</b><span>Gem. euro per liter</span></div><div class="kpi"><b>${fN(c.lit)}</b><span>Liter getankt</span></div><div class="kpi"><b>${c.rows.length}</b><span>Tankbeurten</span></div></div>
+<h2>Tankbeurt toevoegen</h2><div class="card kv">
+<div class="f"><label for="t-d">Datum</label><input id="t-d" type="date" value="${ymd(T)}"></div>
+<div class="f"><label for="t-u">Urenstand motor</label><input id="t-u" class="m" type="number" min="0" inputmode="numeric" value="${num(A.boat.urenMotor)??''}"></div>
+<div class="f"><label for="t-l">Liters</label><input id="t-l" class="m" inputmode="decimal" placeholder="0"></div>
+<div class="f"><label for="t-e">Bedrag (€)</label><input id="t-e" class="m" inputmode="decimal" placeholder="0,00"></div>
+<div class="f full"><label for="t-p">Plaats</label><input id="t-p" placeholder="Haven of tankstation"></div>
+<button class="btn p f full" data-a="addfuel">Tankbeurt toevoegen</button></div>
+<h2>Tankbeurten · ${R.length}</h2><div class="card"><div class="log">${R.map(f=>{const d=pd(f.d);return`<div class="le"><div class="ld">${d.getDate()}<small>${MND[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</small></div><div class="tx"><b>${fN(f.l)} l · € ${fN(+f.e||0,2)}</b><p class="note">${esc([f.pl,num(f.u)!=null?fN(f.u)+' u':'geen urenstand',f.l&&f.e?'€ '+fN(f.e/f.l,2)+' per liter':''].filter(Boolean).join(' · '))}</p>${f.v!=null?`<span class="pill p-na">${fN(f.v,1)} l/u sinds vorige</span>`:''}</div><button class="btn s" style="min-height:30px;padding:3px 10px" data-a="delfuel" data-i="${f.i}" aria-label="Tankbeurt verwijderen">×</button></div>`}).join('')||'<p class="note">Nog geen tankbeurten.</p>'}</div></div>`}
+
+function detail(){const p=A.parts.find(x=>x.id===S.id);if(!p){S.tab='pas';return pas()}const s=st(p),u=due(p),h=dueH(p);
+  const sumT={actie:p.cond==='defect'?'Defect gemeld':'Actie nodig',binnenkort:'Binnenkort aan de beurt',ok:'Op orde',geen:'Geen termijn ingesteld',leeg:'Nog niet ingevuld'}[s];
+  const bits=[];if(u)bits.push((u.k==='vervangen'?'Vervangen ':'Volgende beurt ')+(u.d<T?'was ':'')+fd(u.d));
+  if(h)bits.push((u?'of ':'Volgende beurt ')+'bij '+fN(h.at)+' u ('+(h.rem<0?fN(-h.rem)+' u over tijd':'nog '+fN(h.rem)+' u')+')');
+  const L=[...p.log].map((e,i)=>({...e,i})).sort((a,b)=>a.d<b.d?1:-1);const mv=meterVal(p.meter);
+  return`<div class="sum ${s}"><span class="dot ${s}" style="width:14px;height:14px"></span><div><b>${sumT}</b><span>${bits.length?esc(bits.join(' · ')):esc(dueTxt(p))}</span></div></div>
+<h2>Conditie</h2><div class="seg">${['goed','aandacht','defect'].map(v=>`<button data-a="cond" data-v="${v}" aria-pressed="${p.cond===v}">${v[0].toUpperCase()+v.slice(1)}</button>`).join('')}</div>
+<h2>Gegevens</h2><div class="card kv">
+<div class="f full"><label for="f-name">Onderdeel</label><input id="f-name" data-f="name" value="${esc(p.name)}"></div>
+<div class="f"><label for="f-merk">Merk / leverancier</label><input id="f-merk" data-f="merk" value="${esc(p.merk)}"></div>
+<div class="f"><label for="f-type">Type / maat</label><input id="f-type" data-f="type" value="${esc(p.type)}"></div>
+<div class="f"><label for="f-pn">Onderdeelnummer</label><input id="f-pn" class="m" data-f="pn" value="${esc(p.pn)}"></div>
+<div class="f"><label for="f-alt">Alternatief nummer</label><input id="f-alt" class="m" data-f="alt" value="${esc(p.alt)}"></div>
+<div class="f full"><label for="f-serie">Serienummer</label><input id="f-serie" class="m" data-f="serie" value="${esc(p.serie)}"></div>
+<div class="f"><label for="f-gp">Geplaatst op</label><input id="f-gp" type="date" data-f="geplaatst" value="${esc(p.geplaatst)}"></div>
+<div class="f"><label for="f-lt">Laatste beurt</label><input id="f-lt" type="date" data-f="laatste" value="${esc(p.laatste)}"></div>
+<div class="f"><label for="f-iv">Controle elke (maanden)</label><input id="f-iv" class="m" type="number" min="0" inputmode="numeric" data-f="iv" value="${p.iv||''}"></div>
+<div class="f"><label for="f-life">Levensduur (jaren)</label><input id="f-life" class="m" type="number" min="0" inputmode="numeric" data-f="life" value="${p.life||''}"></div>
+<div class="f"><label for="f-ivu">Controle elke (draaiuren)</label><input id="f-ivu" class="m" type="number" min="0" inputmode="numeric" data-f="ivu" value="${p.ivu||''}"></div>
+<div class="f"><label for="f-met">Urenteller</label><select id="f-met" data-f="meter"><option value="">Geen</option><option value="m" ${p.meter==='m'?'selected':''}>Motor</option>${A.kind==='motor'||p.meter==='g'?`<option value="g" ${p.meter==='g'?'selected':''}>Generator</option>`:''}</select></div>
+${p.meter?`<div class="f full"><label for="f-u">Urenstand bij laatste beurt</label><input id="f-u" class="m" type="number" min="0" inputmode="numeric" data-f="uren" value="${esc(p.uren)}"></div>`:''}
+<div class="f full"><label for="f-sys">Systeem</label><select id="f-sys" data-f="sys">${SYS.map(x=>`<option value="${x.k}" ${x.k===p.sys?'selected':''}>${esc(x.n)}</option>`).join('')}</select></div>
+<div class="f full"><label for="f-note">Notitie</label><textarea id="f-note" data-f="note">${esc(p.note)}</textarea></div></div>
+<h2>Foto’s</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="thumbs">${p.fotos.map((f,i)=>`<img src="${esc(f)}" alt="Foto ${i+1} van ${esc(p.name)}">`).join('')||'<span class="note">Nog geen foto’s. Een foto van het typeplaatje maakt het paspoort sterk. Facturen en handleidingen zet je hieronder bij Documenten.</span>'}</div>
+<label class="btn s" style="align-self:flex-start">+ Foto toevoegen<input id="foto" type="file" accept="image/*" hidden></label></div>
+<h2>Voorraad en bestellen</h2><div class="card kv">
+<div class="f"><label for="f-vr">Aantal aan boord</label><input id="f-vr" class="m" type="number" min="0" inputmode="numeric" data-f="vr" value="${esc(p.vr)}"></div>
+<div class="f"><label for="f-vmin">Minimaal aan boord</label><input id="f-vmin" class="m" type="number" min="0" inputmode="numeric" data-f="vmin" value="${esc(p.vmin)}"></div>
+<div class="f"><label for="f-lev">Leverancier</label><input id="f-lev" data-f="lev" value="${esc(p.lev)}" placeholder="Bijv. dealer of webshop"></div>
+<div class="f"><label for="f-bq">Bestelaantal</label><input id="f-bq" class="m" type="number" min="1" inputmode="numeric" data-f="bq" value="${esc(p.bq||1)}"></div>
+<div class="f full"><label for="f-url">Bestellink (optioneel)</label><input id="f-url" type="url" data-f="url" value="${esc(p.url)}" placeholder="https://"></div>
+<div class="f full row" style="justify-content:space-between">${stTag(p)}<span class="row">${/^https?:\/\//.test(p.url)?`<a class="btn s" href="${esc(p.url)}" target="_blank" rel="noopener">Naar leverancier ›</a>`:''}<button class="btn s" data-a="bst" data-id="${p.id}">${stock(p)==='besteld'?'Ontvangen':stock(p)==='bestellen'?'Besteld':'Op bestellijst'}</button></span></div></div>
+<h2>Documenten bij dit onderdeel</h2><div class="card" style="display:flex;flex-direction:column;gap:10px">${A.docs.filter(d=>d.part===p.id).length?`<div class="list">${A.docs.filter(d=>d.part===p.id).map(docRow).join('')}</div>`:'<span class="note">Nog geen facturen of handleidingen bij dit onderdeel.</span>'}${addButtons(p.id)}</div>
+<h2>Logboek van dit onderdeel</h2><div class="card" style="display:flex;flex-direction:column;gap:12px">
+<div class="log">${L.map(e=>{const d=pd(e.d);return`<div class="le"><div class="ld">${d.getDate()}<small>${MND[d.getMonth()]} ${String(d.getFullYear()).slice(2)}</small></div><div class="tx"><p style="margin-top:0">${esc(e.t)}</p>${byTag(e)}${uTag(e)} <button class="btn s" style="min-height:30px;padding:3px 10px" data-a="dellog" data-i="${e.i}" aria-label="Logregel verwijderen">×</button></div></div>`}).join('')||'<p class="note">Nog niets gelogd.</p>'}</div>
+<div class="kv"><div class="f"><label for="l-d">Datum</label><input id="l-d" type="date" value="${ymd(T)}"></div>
+${p.meter?`<div class="f"><label for="l-u">Urenstand</label><input id="l-u" class="m" type="number" min="0" inputmode="numeric" value="${mv??''}"></div>`:'<div></div>'}
+<div class="f full"><label for="l-t">Wat is er gedaan?</label><input id="l-t" placeholder="Bijv. impeller vervangen"></div>
+<div class="f full"><label for="l-b">Uitgevoerd door (optioneel)</label><input id="l-b" placeholder="Zelf, of naam van werf of bedrijf"></div></div>
+<div class="row"><button class="btn p" data-a="addlog">Logregel toevoegen</button><label class="note"><input type="checkbox" id="l-upd" checked> zet ‘laatste beurt’ op deze datum${p.meter?' en urenstand':''}</label></div></div>
+${S.conf==='del'?`<div class="conf"><b>${esc(p.name)} verwijderen?</b><button class="btn s d" data-a="delok">Ja, verwijder</button><button class="btn s" data-a="conf" data-v="">Annuleren</button></div>`:'<button class="btn d" data-a="conf" data-v="del">Onderdeel verwijderen</button>'}`}
+
+function summaryText(){const b=A.boat,s=stats(A.parts),fc=fuelCalc();const lines=[`BOOT PASPOORT ${b.naam} (${b.code})`,`${[SETS[A.kind].label,b.type,b.bouwjaar&&'bouwjaar '+b.bouwjaar,b.lengte].filter(Boolean).join(' · ')}`,
+  `Draaiuren motor ${fU(b.urenMotor)}${A.kind==='motor'?' · generator '+fU(b.urenGen):''}`,`Gemaakt ${fd(T)} met Boot paspoort`,'',`Compleet: ${A.parts.length-s.leeg} van ${A.parts.length} onderdelen · actie nodig: ${s.actie} · binnenkort: ${s.binnenkort}`];
+  const idl=idLines();if(idl.length)lines.splice(4,0,'',...idl);
+  if(A.docs.length)lines.push(`Documenten: ${A.docs.filter(d=>d.vis!=='vertrouwelijk').length} algemeen, ${A.docs.filter(d=>d.vis==='vertrouwelijk').length} vertrouwelijk`);
+  if(fc.avg!=null)lines.push(`Brandstof: gemiddeld ${fN(fc.avg,1)} liter per draaiuur over ${fN(fc.hrs)} uur`);lines.push('');
+  SYS.forEach(x=>{const ps=A.parts.filter(p=>p.sys===x.k&&!isEmpty(p));if(!ps.length)return;lines.push(x.n.toUpperCase());ps.forEach(p=>lines.push(`- ${p.name}: ${sub(p)}${p.serie?' | sn. '+p.serie:''} | laatste beurt ${p.laatste?fd(pd(p.laatste)):'onbekend'}${num(p.uren)!=null?' bij '+fN(p.uren)+' u':''} | ${dueTxt(p)}`));lines.push('')});
+  return lines.join('\n')}
+function delen(){const b=A.boat,s=stats(A.parts),mot=A.kind==='motor';
+  const rows=SYS.map(x=>{const all=A.parts.filter(p=>p.sys===x.k),ss=stats(all);return`<tr><td>${esc(x.n)}</td><td class="n">${all.length-ss.leeg}/${all.length}</td><td class="n">${ss.actie||'–'}</td><td class="n">${ss.binnenkort||'–'}</td></tr>`}).join('');
+  const fld=(k,l,ph)=>`<div class="f"><label for="b-${k}">${l}</label><input id="b-${k}" data-b="${k}" value="${esc(b[k])}" placeholder="${ph||''}"></div>`;
+  return`<h2>Exporteren naar Excel</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een .xlsx-bestand met een tabblad per onderwerp: paspoort, onderdelen, onderdelenlijst, logboek, brandstof, documenten, to do, contacten, reizen en historie.</p>
+<div class="segv"><button data-a="xfull" data-v="1" aria-pressed="${S.xfull!==false}"><b>Volledig</b><span>Alles, voor jezelf</span></button><button data-a="xfull" data-v="" aria-pressed="${S.xfull===false}"><b>Voor overdracht</b><span>Zonder vertrouwelijke documenten, polis, to do en contacten</span></button></div>
+<button class="btn p" data-a="xlsx">Download Excel-bestand</button></div>
+<h2>Back-up en OneDrive</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een back-up bevat alles, ook je documenten en foto’s. ${A.lastBackup?'Laatste back-up: '+fd(new Date(A.lastBackup))+'.':'<b>Er is nog geen back-up gemaakt.</b>'}</p>
+${MCP?`<button class="btn p" data-a="od" ${S.odBusy?'disabled':''}>${S.odBusy?'Bezig met OneDrive…':'Back-up naar OneDrive/Claude/Boot paspoort'}</button>`:''}
+<button class="btn ${MCP?'':'p'}" data-a="zip" data-v="backup">Back-up downloaden (.zip)</button>
+<label class="btn">Back-up of overdracht inlezen<input type="file" accept=".zip,.json,application/zip,application/json" data-pack="1" hidden></label>
+<p class="note" style="margin:0">${MCP?'De OneDrive-knop gebruikt je Microsoft 365-koppeling in Claude.':'Op je telefoon kies je bij downloaden voor OneDrive, of je verplaatst het bestand naar de map Claude/Boot paspoort.'}</p></div>
+<h2>Overdracht bij verkoop</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een pakket voor de nieuwe eigenaar met het paspoort, onderdelen, onderhoud, logboek, brandstof, reizen, historie en alleen de <b>algemene</b> documenten, plus een Excel-overzicht. Niet mee gaan: vertrouwelijke documenten (${A.docs.filter(d=>d.vis==='vertrouwelijk').length}), polisnummer, contacten, to do en je naam. De koper leest het pakket in met de blanco Boot paspoort-app.</p>
+<button class="btn" data-a="zip" data-v="overdracht">Overdrachtspakket maken</button></div>
+${A.overgenomen?`<p class="note">Overgenomen op ${fd(pd(A.overgenomen.datum))}.</p>`:''}
+<h2>Bootgegevens · ${SETS[A.kind].label.toLowerCase()}</h2><div class="card kv">${fld('naam','Naam')}${fld('type','Werf en type',mot?'Bijv. Linden Spiegelkotter 14,50':'Bijv. Dehler 34')}${fld('bouwjaar','Bouwjaar')}${fld('lengte','Lengte')}${fld('ligplaats','Ligplaats')}${fld('eigenaar','Eigenaar')}</div>
+<h2>Paspoort in één oogopslag</h2><div class="card doc"><div class="dh"><b>${esc(b.naam)}</b><span class="code">${esc(b.code)}</span></div>
+<table><thead><tr><th>Systeem</th><th class="n">Ingevuld</th><th class="n">Actie</th><th class="n">Binnenkort</th></tr></thead><tbody>${rows}</tbody></table>
+<p class="note" style="margin:0">${s.actie} onderdelen vragen nu actie, ${s.binnenkort} zijn binnenkort aan de beurt.</p>${WAVES}</div>
+<h2>Delen als tekst</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><div class="pre" id="sumtxt">${esc(summaryText())}</div><button class="btn p" data-a="copy">Kopieer paspoort als tekst</button></div>
+<h2>Binnenkort in Boot paspoort</h2><div class="card list" style="padding-block:0">
+<div class="lr" style="cursor:default"><span class="lt"><span class="t">Leveranciers</span><span class="s" style="white-space:normal">Bestellen bij je vaste leverancier rechtstreeks vanuit de onderdelenlijst.</span></span></div></div>
+<h2>Gegevens</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">${saveOk?'Alles wordt op dit toestel in de browser bewaard, alleen voor jou.':'Opslaan in deze browser lukt niet; wijzigingen verdwijnen als je de pagina sluit.'}</p>
+${S.conf==='reset'?`<div class="conf"><b>${SEED?'Terug naar de oorspronkelijke gegevens van '+esc(SEED.boat.naam)+'?':'Nieuwe boot aanmaken?'}</b><span class="note">${SEED?'Je eigen wijzigingen op dit toestel gaan verloren.':'Dit paspoort wordt vervangen zodra je de nieuwe boot aanmaakt.'}</span><button class="btn s d" data-a="restart">Ja</button><button class="btn s" data-a="conf" data-v="">Annuleren</button></div>`:`<button class="btn d" data-a="conf" data-v="reset">${SEED?'Gegevens terugzetten':'Opnieuw beginnen'}</button>`}</div>`}
+
+/* ---------- Sheets ---------- */
+function openAdd(sys){$('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Onderdeel toevoegen</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="kv"><div class="f full"><label for="n-sys">Systeem</label><select id="n-sys">${SYS.map(x=>`<option value="${x.k}" ${x.k===sys?'selected':''}>${esc(x.n)}</option>`).join('')}</select></div>
+<div class="f full"><label for="n-name">Naam van het onderdeel</label><input id="n-name" placeholder="Bijv. boegschroef, koelkast, waterpomp"></div>
+<div class="f"><label for="n-merk">Merk</label><input id="n-merk"></div><div class="f"><label for="n-type">Type / maat</label><input id="n-type"></div>
+<div class="f"><label for="n-lt">Laatste beurt</label><input id="n-lt" type="date"></div><div class="f"><label for="n-iv">Controle elke (maanden)</label><input id="n-iv" type="number" min="0" class="m" value="12"></div></div>
+<p class="note" id="n-err" style="color:var(--hot)" hidden>Geef het onderdeel een naam.</p>
+<button class="btn p" data-a="addok">Toevoegen aan paspoort</button>`;$('#sheet').hidden=false;setTimeout(()=>$('#n-name').focus(),50)}
+function openUren(){const b=A.boat;$('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Draaiuren bijwerken</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<p class="note" style="margin:0">Lees de urenteller af. Onderdelen met een interval in draaiuren rekenen hiermee hun volgende beurt uit.</p>
+<div class="kv"><div class="f"><label for="u-m">Motor</label><input id="u-m" class="m" type="number" min="0" inputmode="numeric" value="${num(b.urenMotor)??''}"></div>${A.kind==='motor'?`<div class="f"><label for="u-g">Generator</label><input id="u-g" class="m" type="number" min="0" inputmode="numeric" value="${num(b.urenGen)??''}"></div>`:''}</div>
+<button class="btn p" data-a="urenok">Opslaan</button>`;$('#sheet').hidden=false;setTimeout(()=>$('#u-m').focus(),50)}
+const closeSheet=()=>{if($('#pan [data-d]')&&!$('#sheet').hidden){readDocForm();save();S.doc=null;S.dconf=null;$('#sheet').hidden=true;return render()}$('#sheet').hidden=true};
+
+/* ---------- Render ---------- */
+const LOGO=(extra)=>`<span class="logo grow"><img src="avatar.png" alt=""><span>Boot paspoort${extra?`<small>${esc(extra)}</small>`:''}</span></span>`;
+const ICO={home:'<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',pas:'<path d="M6 3h9l4 4v14H6z M14 3v5h5 M9 12h7 M9 16h7"/>',plan:'<path d="M4 6h16v14H4z M4 10h16 M8 3v5 M16 3v5"/>',log:'<path d="M5 4h14v16H5z M8 8h8 M8 12h8 M8 16h5"/>',docs:'<path d="M4 7h6l2 2h8v10H4z"/><path d="M4 7V5h6l2 2"/>'};
+const svgI=k=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round">${ICO[k]}</svg>`;
+function render(){
+  if(!A||S.tab==='start'){S.tab='start';$('#hdr').innerHTML=LOGO('');$('#scr').innerHTML=start();$('#tabs').innerHTML='';$('#tabs').hidden=true;$('#fab').hidden=true;document.title='Nieuwe boot – Boot paspoort';return}
+  $('#tabs').hidden=false;$('#fab').hidden=false;
+  const tt={home:null,pas:['Onderdelen',SETS[A.kind].sub],plan:['Onderhoud','Planning op datum en draaiuren'],log:['Logboek','Historie van het hele schip'],delen:['Paspoort delen',A.boat.naam],tank:['Brandstof','Tankbeurten en verbruik'],docs:['Documenten','Polis, facturen en papieren'],lijst:['Onderhoud','Onderdelen, voorraad en bestellen'],hist:['Historie',LDEF.hist.sub],todo:['To do',LDEF.todo.sub],contact:['Contacten',LDEF.contact.sub],reis:['Reizen',LDEF.reis.sub]};
+  const p=S.tab==='part'&&A.parts.find(x=>x.id===S.id);if(S.tab==='part'&&!p)S.tab='pas';
+  $('#hdr').innerHTML=S.tab==='home'?LOGO(A.boat.naam):
+    S.tab==='part'?`<button class="back" data-a="back" aria-label="Terug">‹</button><div class="grow"><h1>${esc(p.name)}</h1><div class="sub">${esc(SYSK[p.sys].n)} · ${esc(ZONES[SYSK[p.sys].z])}</div></div>`:
+    `${['delen','tank','todo','contact','reis','hist'].includes(S.tab)?'<button class="back" data-a="tab" data-t="home" aria-label="Terug">‹</button>':''}<div class="grow"><h1>${tt[S.tab][0]}</h1><div class="sub">${esc(tt[S.tab][1])}</div></div>`;
+  $('#scr').innerHTML=(LDEF[S.tab]?lScr(S.tab):({home,pas,plan,log:logScr,delen,tank,docs,lijst,part:detail}[S.tab]||home)());hydrate();if(S.tab==='docs')storageNote();
+  const act=stats(A.parts).actie,cur=S.tab==='part'?'pas':S.tab==='lijst'?'plan':S.tab;
+  const tb=(k,l,b)=>`<button class="tab" data-a="tab" data-t="${k}" ${cur===k?'aria-current="page"':''}>${svgI(k)}${b?`<span class="bd">${b}</span>`:''}${l}</button>`;
+  $('#tabs').innerHTML=`<div class="in">${tb('home','Overzicht')}${tb('pas','Onderdelen')}${tb('docs','Documenten')}${tb('plan','Onderhoud',act)}${tb('log','Logboek')}</div>`;
+  document.title=(S.tab==='home'?A.boat.naam+' – ':(tt[S.tab]?.[0]||(p&&p.name)||'')+' – ')+'Boot paspoort'}
+
+/* ---------- Events ---------- */
+const cur=()=>A&&A.parts.find(x=>x.id===S.id);
+const bumpMeter=(m,u)=>{if(u==null)return;const k=m==='g'?'urenGen':'urenMotor';if(u>(num(A.boat[k])??-1))A.boat[k]=u};
+document.addEventListener('click',e=>{if(e.target===$('#sheet'))return closeSheet();const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,p=cur();
+  switch(a){
+  case'kind':S.naam=($('#s-naam')||{}).value||'';S.kind=t.dataset.v;return render();
+  case'new':{const naam=(($('#s-naam')||{}).value||'').trim();A=fresh(S.kind,naam);setKind();save();S.naam='';toast('Paspoort voor '+(A.boat.naam)+' aangemaakt');return go({tab:'home',zone:null,filt:'alle',q:''})}
+  case'restart':if(SEED){A=fresh(SEED.kind);setKind();save();seedFiles();toast('Gegevens teruggezet');return go({tab:'home',zone:null,filt:'alle',q:''})}S.kind=A.kind;return go({tab:'start'});
+  case'tab':return go({tab:t.dataset.t,zone:t.dataset.t==='pas'?S.zone:null});
+  case'zedit':S.zedit=!S.zedit;return render();
+  case'zreset':Object.keys(ZONES).forEach(z=>{const c=zcfg()[z],d=zDef(z);c.x=d.x;c.y=d.y});save();return render();
+  case'zlab':return openZlab();
+  case'zlabok':{const Z=zcfg();document.querySelectorAll('#pan [data-zl]').forEach(el=>{const z=el.dataset.zl;Z[z].l=el.value.trim()||zDef(z).l;Z[z].side=$('#zs-'+z).value;Z[z].on=!!$('#zo-'+z).value});save();closeSheet();toast('Punten bijgewerkt');return render()}
+  case'znofoto':{const k=A.boat.zfoto;A.boat.zfoto='';save();if(k)dropFile({k});toast('Tekening teruggezet');return render()}
+  case'zone':if(S.zedit)return;return go({tab:'pas',zone:t.dataset.z||null,filt:'alle'});
+  case'flt':return go({tab:'pas',filt:t.dataset.f,zone:S.tab==='pas'?S.zone:null});
+  case'open':S.back=S.tab;return go({tab:'part',id:t.dataset.id});
+  case'back':return go({tab:S.back&&S.back!=='part'?S.back:'pas'});
+  case'plus':return openPlus();
+  case'ladd':S.conf=null;return openL(t.dataset.k);
+  case'ledit':S.conf=null;return openL(t.dataset.k,t.dataset.id);
+  case'ldel':S.conf='ldel';return openL(S.lk,S.lid);
+  case'ldelok':A.lists[S.lk]=L_(S.lk).filter(x=>x.id!==S.lid);save();S.conf=null;$('#sheet').hidden=true;toast('Verwijderd');return render();
+  case'lok':{const D=LDEF[S.lk],o={};document.querySelectorAll('#pan [data-lf]').forEach(el=>{const f=el.dataset.lf,ty=D.f.find(x=>x[0]===f)[2];let v=el.value.trim();if(ty==='num'){const x=dec(v);v=x==null?'':x}o[f]=v});
+    if(!o[D.f[0][0]]){$('#lf-err').hidden=false;return}if(S.lid)Object.assign(L_(S.lk).find(x=>x.id===S.lid),o);else L_(S.lk).push({id:'l'+(++A.ln),...o});save();$('#sheet').hidden=true;toast('Opgeslagen');return render()}
+  case'xfull':S.xfull=!!t.dataset.v;return render();
+  case'xlsx':return exportXlsx(S.xfull!==false);
+  case'zip':return exportZip(t.dataset.v);
+  case'od':return oneDrive();
+  case'packok':return applyPack();
+  case'lf':S.lf=t.dataset.v;return go({tab:'lijst'});
+  case'vr':{const q=A.parts.find(x=>x.id===t.dataset.id);q.vr=Math.max(0,(num(q.vr)??0)+ +t.dataset.v);save();return render()}
+  case'bst':{const q=A.parts.find(x=>x.id===t.dataset.id),s=stock(q);if(s==='besteld'){q.vr=(num(q.vr)??0)+(+q.bq||1);q.bst='';q.bstd='';toast(q.name+' ontvangen, voorraad '+q.vr)}else if(s==='bestellen'){q.bst='besteld';q.bstd=ymd(T);toast(q.name+' staat op besteld')}else{q.bst='bestellen';toast(q.name+' op de bestellijst')}save();return render()}
+  case'copyorder':try{navigator.clipboard.writeText(orderText()).then(()=>toast('Bestellijst gekopieerd'),()=>toast('Kopiëren lukt hier niet'))}catch(err){toast('Kopiëren lukt hier niet')}return;
+  case'print':try{window.print()}catch(err){}setTimeout(()=>toast('Lukt afdrukken niet? Open de app via de eigen link of de OneDrive-versie.'),400);return;
+  case'addpart':return openAdd((cur()&&cur().sys)||SYS[0].k);
+  case'dvis':S.dvis=t.dataset.v;return render();
+  case'doc':S.dconf=null;return openDoc(t.dataset.id);
+  case'vis':{const d=readDocForm();d.vis=t.dataset.v;save();return openDoc(d.id)}
+  case'docok':{const d=readDocForm();save();closeSheet();toast('Document opgeslagen · '+(d.vis==='vertrouwelijk'?'vertrouwelijk':'algemeen'));return render()}
+  case'dconf':readDocForm();S.dconf=!!t.dataset.v;return openDoc(S.doc);
+  case'deldoc':{const d=A.docs.find(x=>x.id===S.doc);if(d){d.files.forEach(dropFile);A.docs=A.docs.filter(x=>x!==d)}S.dconf=null;save();closeSheet();toast('Document verwijderd');return render()}
+  case'delpage':{const d=readDocForm(),f=d.files.splice(+t.dataset.i,1)[0];if(f)dropFile(f);save();return openDoc(d.id)}
+  case'add':return openAdd(t.dataset.sys||(p&&p.sys)||SYS[0].k);
+  case'uren':return openUren();
+  case'urenok':{const m=$('#u-m').value,g=$('#u-g');A.boat.urenMotor=m===''?'':Math.max(0,+m||0);if(g)A.boat.urenGen=g.value===''?'':Math.max(0,+g.value||0);save();closeSheet();toast('Draaiuren bijgewerkt');return render()}
+  case'close':return closeSheet();
+  case'idedit':return openId();
+  case'idok':document.querySelectorAll('#pan [data-i]').forEach(el=>{const k=el.dataset.i,v=el.value.trim();if(k==='naam'){if(v)A.boat.naam=v}else A.boat.id[k]=v});save();closeSheet();toast('Paspoort bijgewerkt');return render();
+  case'nofoto':A.boat.foto='';save();closeSheet();toast('Foto verwijderd');return render();
+  case'addok':{const name=$('#n-name').value.trim();if(!name){$('#n-err').hidden=false;return}
+    const np={id:'p'+(++A.n),sys:$('#n-sys').value,name,iv:+$('#n-iv').value||0,life:0,ivu:0,meter:'',uren:'',merk:$('#n-merk').value.trim(),type:$('#n-type').value.trim(),serie:'',pn:'',alt:'',geplaatst:'',laatste:$('#n-lt').value,cond:'',note:'',fotos:[],log:[]};
+    A.parts.push(np);save();closeSheet();S.back='pas';toast('Toegevoegd aan '+SYSK[np.sys].n);return go({tab:'part',id:np.id})}
+  case'cond':p.cond=p.cond===t.dataset.v?'':t.dataset.v;save();return render();
+  case'addlog':{const tx=$('#l-t').value.trim(),d=$('#l-d').value||ymd(T);if(!tx){$('#l-t').focus();return toast('Schrijf kort wat er gedaan is')}
+    const u=$('#l-u')?num($('#l-u').value):null;
+    p.log.push({d,t:tx,b:$('#l-b').value.trim(),u:u??''});
+    if($('#l-upd').checked){if(!p.laatste||d>p.laatste)p.laatste=d;if(u!=null&&p.meter&&(num(p.uren)==null||u>num(p.uren)))p.uren=u}
+    if(p.meter)bumpMeter(p.meter,u);save();toast('Logregel toegevoegd');return render()}
+  case'dellog':p.log.splice(+t.dataset.i,1);save();return render();
+  case'done':{const q=A.parts.find(x=>x.id===t.dataset.id),u=due(q),d=ymd(T),vh=hFirst(q),c=q.meter?meterVal(q.meter):null;q.laatste=d;if(c!=null)q.uren=c;
+    if(u&&u.k==='vervangen'&&!vh)q.geplaatst=d;if(q.cond==='defect')q.cond='goed';
+    q.log.push({d,t:u&&u.k==='vervangen'&&!vh?'Vervangen':'Onderhoud uitgevoerd',b:'',u:c??''});save();toast(q.name+' bijgewerkt');return render()}
+  case'addfuel':{const l=dec($('#t-l').value);if(!(l>0)){$('#t-l').focus();return toast('Vul het aantal liters in')}
+    const u=num($('#t-u').value);A.fuel.push({d:$('#t-d').value||ymd(T),u:u??'',l,e:dec($('#t-e').value)||0,pl:$('#t-p').value.trim()});bumpMeter('m',u);save();toast('Tankbeurt toegevoegd');return render()}
+  case'delfuel':A.fuel.splice(+t.dataset.i,1);save();return render();
+  case'conf':S.conf=t.dataset.v||null;return render();
+  case'delok':A.docs.forEach(d=>{if(d.part===p.id)d.part=''});A.parts=A.parts.filter(x=>x.id!==p.id);save();toast('Onderdeel verwijderd');return go({tab:'pas'});
+  case'copy':try{navigator.clipboard.writeText(summaryText()).then(()=>toast('Gekopieerd'),()=>toast('Kopiëren lukt hier niet; selecteer de tekst'))}catch(err){toast('Kopiëren lukt hier niet; selecteer de tekst')}return;
+  }});
+document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('.hs')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}if(e.key==='Enter'&&e.target.matches('.srow .lt')&&!e.target.closest('#pan'))e.target.click();if(e.key==='Enter'&&e.target.id==='cname')e.target.blur();if(e.key==='Escape')closeSheet()});
+document.addEventListener('input',e=>{if(e.target.id==='dq'){S.dq=e.target.value;const pos=e.target.selectionStart;render();const q=$('#dq');q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}return}if(e.target.id==='q'){S.q=e.target.value;const pos=e.target.selectionStart;render();const q=$('#q');q.focus();try{q.setSelectionRange(pos,pos)}catch(x){}}});
+document.addEventListener('change',e=>{const el=e.target,p=cur();
+  if(el.dataset.pack){if(el.files[0])pickPack(el.files[0]);el.value='';return}
+  if(el.dataset.tdone){const x=L_('todo').find(y=>y.id===el.dataset.tdone);if(x){x.done=el.checked;save();render()}return}
+  if(el.dataset.up){const fs=el.files;if(fs&&fs.length){if(el.dataset.doc)readDocForm();addFiles(fs,{part:el.dataset.part||'',doc:el.dataset.doc||''})}el.value='';return}
+  if(el.dataset.d==='soort'){const d=readDocForm();if(d){d.vis=SO[d.soort][2];save();openDoc(d.id)}return}
+  if(el.dataset.d)return;
+  if(el.id==='cname'){A.boat.naam=el.value.trim();save();toast(A.boat.naam?'Naam opgeslagen':'Naam leeggemaakt');return render()}
+  if(el.id==='zfoto'&&el.files[0]){(async()=>{try{const old=A.boat.zfoto;const im=await loadImg(el.files[0]);const k='zfoto'+Date.now().toString(36);await fput(k,await shrink(im,2000,.85));A.boat.zfoto=k;save();if(old)dropFile({k:old});S.zedit=true;render();toast('Sleep de punten naar de juiste plek')}catch(x){toast('Deze foto kan niet worden gelezen')}})();return}
+  if(el.id==='vrm-id'){A.boat.vrm=el.value.trim();save();return render()}
+  if(el.id==='cfoto'&&el.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);A.boat.foto=c.toDataURL('image/jpeg',.8);save();render();toast('Mooi schip!')};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(el.files[0]);return}
+  if(el.dataset.f&&p){const f=el.dataset.f;let v=el.value;if(f==='iv'||f==='life'||f==='ivu')v=Math.max(0,+v||0);if(f==='uren'||f==='vr'||f==='vmin')v=v===''?'':Math.max(0,+v||0);if(f==='bq')v=Math.max(1,+v||1);if(f==='name'&&!v.trim())return render();
+    p[f]=typeof v==='string'?v.trim():v;save();return render()}
+  if(el.dataset.b){A.boat[el.dataset.b]=el.value.trim();save();return render()}
+  if(el.id==='foto'&&p&&el.files[0]){const f=el.files[0],r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);p.fotos.push(c.toDataURL('image/jpeg',.72));save();render()};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(f)}});
+window.addEventListener('hashchange',()=>{fromHash();render()});
+setInterval(()=>{const el=$('#vrmv');if(el&&!document.hidden&&A)el.innerHTML=vrmBody()},4000);
+fromHash();render();seedFiles();
+/* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres) */
+try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
+}
+</script>
+</body></html>
