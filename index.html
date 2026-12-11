@@ -94,6 +94,8 @@ details>summary.grp::-webkit-details-marker{display:none}
 .vt .bar{background:rgba(255,255,255,.14)}.vt .bar i{display:block;height:100%;background:#3B83BD;border-radius:4px}
 .vrm a{color:#9CC8F0;font-weight:700}.vrm .f label{color:#A9C8E4}
 .vrm .f input{background:rgba(255,255,255,.1);color:#fff}
+.vrm .f input:focus{background:rgba(255,255,255,.18);color:#fff;border-color:#9CC8F0}
+.vrm .f input::placeholder{color:#A9C8E4;opacity:.7}
 @media(prefers-reduced-motion:no-preference){.live i{animation:pulse 2s infinite}}@keyframes pulse{50%{opacity:.3}}
 /* soort boot */
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -694,7 +696,8 @@ ${b.foto?'<button class="btn d" data-a="nofoto">Foto van het schip verwijderen</
 /* ---------- Victron VRM (voorbeeldwaarden; live data vraagt een koppeling met VRM) ---------- */
 const VD={motor:{shore:true,acin:2310,solar:640,solarDay:2.8,soc:86,v:26.6,amp:12.4,load:1180},zeil:{shore:false,acin:0,solar:185,solarDay:0.9,soc:74,v:12.9,amp:6.1,load:42}};
 let VL=null,VLerr='',VLt=0;
-async function vrmFetch(){let u=(A.boat.vrmUrl||'').trim();if(!u)return;if(!/^https?:\/\//i.test(u)){u='https://'+u;A.boat.vrmUrl=u;save()}try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);const r=await fetch(u,{cache:'no-store',signal:c.signal});clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error);VL=j;VLerr='';VLt=Date.now()}catch(e){VLerr=e.message||'geen verbinding'}const el=$('#vrmv');if(el){el.innerHTML=vrmBody();const s=$('#vrms');if(s)s.outerHTML=vrmStat()}}
+function vrmClean(v){let u=String(v||'').replace(/\s+/g,'');if(!u)return'';const m=u.match(/https?:\/\/[^]*?(?=https?:\/\/|$)/i);u=m?m[0]:u;if(!/^https?:\/\//i.test(u))u='https://'+u;u=u.replace(/^http:/i,'https:');try{return new URL(u).origin}catch(e){return u}}
+async function vrmFetch(){const u=vrmClean(A.boat.vrmUrl);if(!u)return;if(u!==A.boat.vrmUrl){A.boat.vrmUrl=u;save()}try{const c=new AbortController(),tm=setTimeout(()=>c.abort(),15000);const r=await fetch(u,{cache:'no-store',signal:c.signal});clearTimeout(tm);if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error);VL=j;VLerr='';VLt=Date.now()}catch(e){VLerr=e.message||'geen verbinding'}const el=$('#vrmv');if(el){el.innerHTML=vrmBody();const s=$('#vrms');if(s)s.outerHTML=vrmStat()}}
 function vrmStat(){const live=VL&&!VLerr;return`<span class="live ${live?'on':''}" id="vrms"><i></i>${A.boat.vrmUrl?(live?'Live · '+new Date(VL.ts?VL.ts*1000:VLt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):VLerr?'Geen verbinding':'Verbinden…'):'Voorbeeldwaarden'}</span>`}
 function vrmBody(){if(VL&&!VLerr){const v=VL,n=x=>x==null||isNaN(x)?null:+x,soc=n(v.soc);
   return`<div class="vg"><div class="vt"><span>Walstroom / AC-in</span><b>${n(v.acin)!=null?fN(v.acin)+' W':'–'}</b><small>${n(v.acin)>20?'Aangesloten':'Niet aangesloten'}</small></div>
@@ -956,7 +959,7 @@ document.addEventListener('change',e=>{const el=e.target,p=cur();
   if(el.id==='cname'){A.boat.naam=el.value.trim();save();toast(A.boat.naam?'Naam opgeslagen':'Naam leeggemaakt');return render()}
   if(el.id==='zfoto'&&el.files[0]){(async()=>{try{const old=A.boat.zfoto;const im=await loadImg(el.files[0]);const k='zfoto'+Date.now().toString(36);await fput(k,await shrink(im,2000,.85));A.boat.zfoto=k;save();if(old)dropFile({k:old});S.zedit=true;render();toast('Sleep de punten naar de juiste plek')}catch(x){toast('Deze foto kan niet worden gelezen')}})();return}
   if(el.id==='vrm-id'){A.boat.vrm=el.value.trim();save();return render()}
-  if(el.id==='vrm-url'){let u=el.value.trim().replace(/\s+/g,'');if(u&&!/^https?:\/\//i.test(u))u='https://'+u;A.boat.vrmUrl=u.replace(/^http:/i,'https:');VL=null;VLerr='';save();render();vrmFetch();return}
+  if(el.id==='vrm-url'){A.boat.vrmUrl=vrmClean(el.value);el.value=A.boat.vrmUrl;VL=null;VLerr='';save();render();vrmFetch();return}
   if(el.id==='cfoto'&&el.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);A.boat.foto=c.toDataURL('image/jpeg',.8);save();render();toast('Mooi schip!')};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(el.files[0]);return}
   if(el.dataset.f&&p){const f=el.dataset.f;let v=el.value;if(f==='iv'||f==='life'||f==='ivu')v=Math.max(0,+v||0);if(f==='uren'||f==='vr'||f==='vmin')v=v===''?'':Math.max(0,+v||0);if(f==='bq')v=Math.max(1,+v||1);if(f==='name'&&!v.trim())return render();
     p[f]=typeof v==='string'?v.trim():v;save();return render()}
