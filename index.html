@@ -82,15 +82,18 @@ details>summary.grp::-webkit-details-marker{display:none}
 .idg b.e{color:var(--muted);font-family:var(--fd);font-weight:600;font-style:italic}
 .mrz{font-family:var(--fm);font-size:11px;letter-spacing:.06em;color:var(--muted);background:var(--sunk);border-radius:10px;padding:8px 10px;overflow-wrap:anywhere;line-height:1.55}
 /* victron */
-.vrm{border-radius:20px;background:light-dark(#0B4A51,#06262A);border:1px solid light-dark(#0B4A51,#1E3B41);color:#E8F3F4;padding:16px;display:flex;flex-direction:column;gap:12px}
+.vrm{--vb:#3B83BD;border-radius:20px;background:linear-gradient(160deg,#0E2F52,#0A2240);border:2px solid var(--vb);box-shadow:0 0 0 4px rgba(59,131,189,.15);color:#E8F1F8;padding:16px;display:flex;flex-direction:column;gap:12px;position:relative;overflow:hidden}
+.vrm::before{content:"";position:absolute;left:0;right:0;top:0;height:5px;background:var(--vb)}
+.vbadge{font-size:11px;font-weight:800;letter-spacing:.04em;background:var(--vb);color:#fff;border-radius:6px;padding:2px 7px}
 .vrm .vh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}.vrm .vh b{font-size:17px}
-.live{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;color:#A9D3D6}.live i{width:8px;height:8px;border-radius:50%;background:#9FE0E4}
+.live{font-size:12px;font-weight:700;display:inline-flex;align-items:center;gap:6px;color:#A9C8E4}.live i{width:8px;height:8px;border-radius:50%;background:#7FB6E6}.live.on i{background:#6FD39A}
 .vg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.vt{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:4px}
-.vt span{font-size:12px;color:#A9D3D6;font-weight:700}.vt small{font-size:12px;color:#A9D3D6}
+.vt{background:rgba(59,131,189,.14);border:1px solid rgba(59,131,189,.45);border-radius:14px;padding:11px;display:flex;flex-direction:column;gap:4px}
+.vt span{font-size:12px;color:#A9C8E4;font-weight:700}.vt small{font-size:12px;color:#A9C8E4}
 .vt b{font-family:var(--fm);font-weight:600;font-size:24px;line-height:1.05;white-space:nowrap}
-.vt .bar{background:rgba(255,255,255,.14)}.vt .bar i{display:block;height:100%;background:#3FB6BE;border-radius:4px}
-.vrm a{color:#9FE0E4;font-weight:700}.vrm .f label{color:#A9D3D6}
+.vt .bar{background:rgba(255,255,255,.14)}.vt .bar i{display:block;height:100%;background:#3B83BD;border-radius:4px}
+.vrm a{color:#9CC8F0;font-weight:700}.vrm .f label{color:#A9C8E4}
+.vrm .f input{background:rgba(255,255,255,.1);color:#fff}
 @media(prefers-reduced-motion:no-preference){.live i{animation:pulse 2s infinite}}@keyframes pulse{50%{opacity:.3}}
 /* soort boot */
 .kinds{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -582,7 +585,7 @@ async function seedFiles(){if(!SEED||!SEED.files||A.seeded)return;try{for(const[
 let zp=null;
 function loadZip(){if(zp)return zp;const urls=['https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js','https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'];
   zp=new Promise((res,rej)=>{const tryN=i=>{if(window.JSZip)return res(window.JSZip);if(i>=urls.length){zp=null;return rej(new Error('JSZip'))}const s=document.createElement('script');s.src=urls[i];s.onload=()=>res(window.JSZip);s.onerror=()=>tryN(i+1);document.head.appendChild(s)};tryN(0)});return zp}
-function handoverCopy(){const a=JSON.parse(JSON.stringify(A));a.docs=a.docs.filter(d=>d.vis!=='vertrouwelijk');['polis','alarm'].forEach(k=>delete a.boat.id[k]);a.boat.eigenaar='';a.boat.vrm='';a.lists={reis:a.lists.reis||[],hist:a.lists.hist||[]};a.parts.forEach(p=>{p.bst='';p.bstd=''});a.overdracht={datum:ymd(T)};return a}
+function handoverCopy(){const a=JSON.parse(JSON.stringify(A));a.docs=a.docs.filter(d=>d.vis!=='vertrouwelijk');['polis','alarm'].forEach(k=>delete a.boat.id[k]);a.boat.eigenaar='';a.boat.vrm='';a.boat.vrmUrl='';a.lists={reis:a.lists.reis||[],hist:a.lists.hist||[]};a.parts.forEach(p=>{p.bst='';p.bstd=''});a.overdracht={datum:ymd(T)};return a}
 async function buildZip(kind){const Z=await loadZip(),z=new Z(),data=kind==='overdracht'?handoverCopy():A;
   z.file('paspoort.json',JSON.stringify({app:'Boot paspoort',type:kind,versie:3,gemaakt:new Date().toISOString(),data},null,1));
   const ks=new Set();data.docs.forEach(d=>d.files.forEach(f=>{ks.add(f.k);if(f.thumb)ks.add(f.k+'-t')}));if(data.boat.zfoto)ks.add(data.boat.zfoto);
@@ -690,15 +693,24 @@ ${b.foto?'<button class="btn d" data-a="nofoto">Foto van het schip verwijderen</
 
 /* ---------- Victron VRM (voorbeeldwaarden; live data vraagt een koppeling met VRM) ---------- */
 const VD={motor:{shore:true,acin:2310,solar:640,solarDay:2.8,soc:86,v:26.6,amp:12.4,load:1180},zeil:{shore:false,acin:0,solar:185,solarDay:0.9,soc:74,v:12.9,amp:6.1,load:42}};
-function vrmBody(){const d=VD[A.kind],w=x=>Math.max(0,Math.round(x*(1+(Math.random()-.5)*.06)));const solar=w(d.solar),load=w(d.load),acin=d.shore?w(d.acin):0;
+let VL=null,VLerr='',VLt=0;
+async function vrmFetch(){const u=A.boat.vrmUrl;if(!u||!/^https:\/\//.test(u))return;try{const r=await fetch(u,{cache:'no-store'});if(!r.ok)throw new Error('HTTP '+r.status);const j=await r.json();if(j.error)throw new Error(j.error);VL=j;VLerr='';VLt=Date.now()}catch(e){VLerr=e.message||'geen verbinding'}const el=$('#vrmv');if(el){el.innerHTML=vrmBody();const s=$('#vrms');if(s)s.outerHTML=vrmStat()}}
+function vrmStat(){const live=VL&&!VLerr;return`<span class="live ${live?'on':''}" id="vrms"><i></i>${A.boat.vrmUrl?(live?'Live · '+new Date(VL.ts?VL.ts*1000:VLt).toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'}):VLerr?'Geen verbinding':'Verbinden…'):'Voorbeeldwaarden'}</span>`}
+function vrmBody(){if(VL&&!VLerr){const v=VL,n=x=>x==null||isNaN(x)?null:+x,soc=n(v.soc);
+  return`<div class="vg"><div class="vt"><span>Walstroom / AC-in</span><b>${n(v.acin)!=null?fN(v.acin)+' W':'–'}</b><small>${n(v.acin)>20?'Aangesloten':'Niet aangesloten'}</small></div>
+<div class="vt"><span>Zonnepanelen</span><b>${n(v.solar)!=null?fN(v.solar)+' W':'–'}</b><small>${n(v.solarDay)!=null?fN(v.solarDay,1)+' kWh vandaag':'Opbrengst nu'}</small></div>
+<div class="vt"><span>Accu</span><b>${soc!=null?fN(soc)+' %':'–'}</b>${soc!=null?`<div class="bar"><i style="width:${Math.max(0,Math.min(100,soc))}%"></i></div>`:''}<small>${[n(v.v)!=null&&fN(v.v,1)+' V',n(v.a)!=null&&(v.a>=0?'laadt ':'ontlaadt ')+fN(Math.abs(v.a),1)+' A'].filter(Boolean).join(' · ')}</small></div>
+<div class="vt"><span>Verbruik aan boord</span><b>${n(v.load)!=null?fN(v.load)+' W':'–'}</b><small>${esc(v.site||'')}</small></div></div>`}
+  const d=VD[A.kind],w=x=>Math.max(0,Math.round(x*(1+(Math.random()-.5)*.06)));const solar=w(d.solar),load=w(d.load),acin=d.shore?w(d.acin):0;
   return`<div class="vg"><div class="vt"><span>Walstroom</span><b>${d.shore?fN(acin)+' W':'Los'}</b><small>${d.shore?'Aangesloten · 230 V':'Niet aangesloten'}</small></div>
 <div class="vt"><span>Zonnepanelen</span><b>${fN(solar)} W</b><small>${fN(d.solarDay,1)} kWh vandaag</small></div>
 <div class="vt"><span>Accu</span><b>${d.soc} %</b><div class="bar"><i style="width:${d.soc}%"></i></div><small>${fN(d.v,1)} V · laadt ${fN(d.amp,1)} A</small></div>
 <div class="vt"><span>Verbruik aan boord</span><b>${fN(load)} W</b><small>${d.shore?'Gedekt door walstroom':'Uit accu en zon'}</small></div></div>`}
 function energie(){const id=A.boat.vrm||'';
-  return`<h2>Aan boord nu</h2><section class="vrm" aria-label="Energie via Victron VRM"><div class="vh"><b>Energie · Victron VRM</b><span class="live"><i></i>Voorbeeldwaarden</span></div><div id="vrmv">${vrmBody()}</div>
-<p style="margin:0;font-size:13px;color:#A9D3D6">Later komen hier je live waarden uit VRM. ${id?`<a href="https://vrm.victronenergy.com/installation/${encodeURIComponent(id)}/dashboard">Open je VRM-dashboard ›</a>`:'Vul je VRM-installatie-ID in voor een snelkoppeling naar je dashboard.'}</p>
-<div class="f"><label for="vrm-id">VRM-installatie-ID</label><input id="vrm-id" class="m" inputmode="numeric" value="${esc(id)}" placeholder="Staat in de VRM-url"></div></section>`}
+  return`<h2>Aan boord nu</h2><section class="vrm" aria-label="Energie via Victron VRM"><div class="vh"><b>Energie <span class="vbadge">VICTRON VRM</span></b>${vrmStat()}</div><div id="vrmv">${vrmBody()}</div>
+<p style="margin:0;font-size:13px;color:#A9C8E4">${A.boat.vrmUrl?(VLerr?'De koppeling geeft geen antwoord: '+esc(VLerr)+'. ':'Ververst elke minuut. '):'Koppel je VRM-account om hier live waarden te zien. '}${id?`<a href="https://vrm.victronenergy.com/installation/${encodeURIComponent(id)}/dashboard">Open VRM-dashboard ›</a>`:''}</p>
+<details${A.boat.vrmUrl?'':' open'}><summary style="cursor:pointer;font-size:13px;font-weight:700;color:#9CC8F0">Koppeling instellen</summary><div class="kv" style="margin-top:8px"><div class="f full"><label for="vrm-url">Adres van je VRM-koppeling</label><input id="vrm-url" class="m" type="url" value="${esc(A.boat.vrmUrl||'')}" placeholder="https://vrm-….workers.dev"></div>
+<div class="f full"><label for="vrm-id">VRM-installatie-ID (voor de snelkoppeling)</label><input id="vrm-id" class="m" inputmode="numeric" value="${esc(id)}" placeholder="Staat in de VRM-url"></div></div></details></section>`}
 
 function home(){const P=A.parts,s=stats(P),tot=P.length,fill=tot-s.leeg,pct=Math.round(fill/tot*100);
   const logs=P.reduce((a,p)=>a+p.log.length,0);
@@ -944,13 +956,15 @@ document.addEventListener('change',e=>{const el=e.target,p=cur();
   if(el.id==='cname'){A.boat.naam=el.value.trim();save();toast(A.boat.naam?'Naam opgeslagen':'Naam leeggemaakt');return render()}
   if(el.id==='zfoto'&&el.files[0]){(async()=>{try{const old=A.boat.zfoto;const im=await loadImg(el.files[0]);const k='zfoto'+Date.now().toString(36);await fput(k,await shrink(im,2000,.85));A.boat.zfoto=k;save();if(old)dropFile({k:old});S.zedit=true;render();toast('Sleep de punten naar de juiste plek')}catch(x){toast('Deze foto kan niet worden gelezen')}})();return}
   if(el.id==='vrm-id'){A.boat.vrm=el.value.trim();save();return render()}
+  if(el.id==='vrm-url'){A.boat.vrmUrl=el.value.trim();VL=null;VLerr='';save();render();vrmFetch();return}
   if(el.id==='cfoto'&&el.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);A.boat.foto=c.toDataURL('image/jpeg',.8);save();render();toast('Mooi schip!')};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(el.files[0]);return}
   if(el.dataset.f&&p){const f=el.dataset.f;let v=el.value;if(f==='iv'||f==='life'||f==='ivu')v=Math.max(0,+v||0);if(f==='uren'||f==='vr'||f==='vmin')v=v===''?'':Math.max(0,+v||0);if(f==='bq')v=Math.max(1,+v||1);if(f==='name'&&!v.trim())return render();
     p[f]=typeof v==='string'?v.trim():v;save();return render()}
   if(el.dataset.b){A.boat[el.dataset.b]=el.value.trim();save();return render()}
   if(el.id==='foto'&&p&&el.files[0]){const f=el.files[0],r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);p.fotos.push(c.toDataURL('image/jpeg',.72));save();render()};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(f)}});
 window.addEventListener('hashchange',()=>{fromHash();render()});
-setInterval(()=>{const el=$('#vrmv');if(el&&!document.hidden&&A)el.innerHTML=vrmBody()},4000);
+setInterval(()=>{const el=$('#vrmv');if(el&&!document.hidden&&A&&!A.boat.vrmUrl)el.innerHTML=vrmBody()},4000);
+setInterval(()=>{if(A&&A.boat.vrmUrl&&!document.hidden)vrmFetch()},60000);setTimeout(()=>{if(A&&A.boat.vrmUrl)vrmFetch()},500);
 fromHash();render();seedFiles();
 /* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres) */
 try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
