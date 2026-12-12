@@ -253,6 +253,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:righ
 {
 /* ---------- Uitvoering: 'blanco' (om te delen) of 'borabora' (met de gegevens van Bora Bora) ---------- */
 const ED='blanco';
+const APPV='2026-12-12';
 const KEY='bootpaspoort-'+ED;
 
 /* ---------- Systemen per soort boot: [naam, controle-interval maanden, levensduur jaren, interval draaiuren, urenmeter m=motor g=generator] ---------- */
@@ -333,7 +334,7 @@ try{A=JSON.parse(localStorage.getItem(KEY))}catch(e){A=null}
 if(!A||!A.parts)A=SEED?fresh(SEED.kind):null;
 let saveOk=true;
 if(A){norm(A);setKind();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(A));saveOk=true}catch(e){saveOk=false;toast('Opslaan lukt niet in deze browser – wijzigingen blijven tot je de pagina sluit')}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(A));saveOk=true;syDirty()}catch(e){saveOk=false;toast('Opslaan lukt niet in deze browser – wijzigingen blijven tot je de pagina sluit')}}
 function toast(t){const el=$('#toast');el.textContent=t;el.classList.add('on');clearTimeout(toast.h);toast.h=setTimeout(()=>el.classList.remove('on'),2600)}
 
 /* ---------- Termijnen: kalender én draaiuren, wat het eerst komt ---------- */
@@ -825,7 +826,7 @@ function summaryText(){const b=A.boat,s=stats(A.parts),fc=fuelCalc();const lines
 function delen(){const b=A.boat,s=stats(A.parts),mot=A.kind==='motor';
   const rows=SYS.map(x=>{const all=A.parts.filter(p=>p.sys===x.k),ss=stats(all);return`<tr><td>${esc(x.n)}</td><td class="n">${all.length-ss.leeg}/${all.length}</td><td class="n">${ss.actie||'–'}</td><td class="n">${ss.binnenkort||'–'}</td></tr>`}).join('');
   const fld=(k,l,ph)=>`<div class="f"><label for="b-${k}">${l}</label><input id="b-${k}" data-b="${k}" value="${esc(b[k])}" placeholder="${ph||''}"></div>`;
-  return`<h2>Exporteren naar Excel</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een .xlsx-bestand met een tabblad per onderwerp: paspoort, onderdelen, onderdelenlijst, logboek, brandstof, documenten, to do, contacten, reizen en historie.</p>
+  return`${syncCard()}<h2>Exporteren naar Excel</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een .xlsx-bestand met een tabblad per onderwerp: paspoort, onderdelen, onderdelenlijst, logboek, brandstof, documenten, to do, contacten, reizen en historie.</p>
 <div class="segv"><button data-a="xfull" data-v="1" aria-pressed="${S.xfull!==false}"><b>Volledig</b><span>Alles, voor jezelf</span></button><button data-a="xfull" data-v="" aria-pressed="${S.xfull===false}"><b>Voor overdracht</b><span>Zonder vertrouwelijke documenten, polis, to do en contacten</span></button></div>
 <button class="btn p" data-a="xlsx">Download Excel-bestand</button></div>
 <h2>Back-up en OneDrive</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een back-up bevat alles, ook je documenten en foto’s. ${A.lastBackup?'Laatste back-up: '+fd(new Date(A.lastBackup))+'.':'<b>Er is nog geen back-up gemaakt.</b>'}</p>
@@ -883,6 +884,14 @@ const cur=()=>A&&A.parts.find(x=>x.id===S.id);
 const bumpMeter=(m,u)=>{if(u==null)return;const k=m==='g'?'urenGen':'urenMotor';if(u>(num(A.boat[k])??-1))A.boat[k]=u};
 document.addEventListener('click',e=>{if(e.target===$('#sheet'))return closeSheet();const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,p=cur();
   switch(a){
+  case'syon':return syStart(($('#sy-w')||{}).value,syNewCode(),true);
+  case'syjoin':return syStart(($('#sy-w')||{}).value,($('#sy-c')||{}).value,false);
+  case'syjoinlink':$('#sheet').hidden=true;return syStart(t.dataset.w,t.dataset.c,false);
+  case'sylink':return syShare();
+  case'synow':return syRun();
+  case'sycode':S.sycode=true;return render();
+  case'syoff':SY=null;SYk=null;SYid=null;SYerr='';syStore();S.sycode=false;toast('Synchroniseren staat uit op dit apparaat');return render();
+
   case'kind':S.naam=($('#s-naam')||{}).value||'';S.kind=t.dataset.v;return render();
   case'new':{const naam=(($('#s-naam')||{}).value||'').trim();A=fresh(S.kind,naam);setKind();save();S.naam='';toast('Paspoort voor '+(A.boat.naam)+' aangemaakt');return go({tab:'home',zone:null,filt:'alle',q:''})}
   case'restart':if(SEED){A=fresh(SEED.kind);setKind();save();seedFiles();toast('Gegevens teruggezet');return go({tab:'home',zone:null,filt:'alle',q:''})}S.kind=A.kind;return go({tab:'start'});
@@ -959,6 +968,7 @@ document.addEventListener('change',e=>{const el=e.target,p=cur();
   if(el.id==='cname'){A.boat.naam=el.value.trim();save();toast(A.boat.naam?'Naam opgeslagen':'Naam leeggemaakt');return render()}
   if(el.id==='zfoto'&&el.files[0]){(async()=>{try{const old=A.boat.zfoto;const im=await loadImg(el.files[0]);const k='zfoto'+Date.now().toString(36);await fput(k,await shrink(im,2000,.85));A.boat.zfoto=k;save();if(old)dropFile({k:old});S.zedit=true;render();toast('Sleep de punten naar de juiste plek')}catch(x){toast('Deze foto kan niet worden gelezen')}})();return}
   if(el.id==='vrm-id'){A.boat.vrm=el.value.trim();save();return render()}
+  if(el.id==='sy-w'){S.syw=el.value.trim();return}
   if(el.id==='vrm-url'){A.boat.vrmUrl=vrmClean(el.value);el.value=A.boat.vrmUrl;VL=null;VLerr='';save();render();vrmFetch();return}
   if(el.id==='cfoto'&&el.files[0]){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const sc=Math.min(1,1400/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);c.getContext('2d').drawImage(im,0,0,c.width,c.height);A.boat.foto=c.toDataURL('image/jpeg',.8);save();render();toast('Mooi schip!')};im.onerror=()=>toast('Deze foto kan niet worden gelezen');im.src=r.result};r.readAsDataURL(el.files[0]);return}
   if(el.dataset.f&&p){const f=el.dataset.f;let v=el.value;if(f==='iv'||f==='life'||f==='ivu')v=Math.max(0,+v||0);if(f==='uren'||f==='vr'||f==='vmin')v=v===''?'':Math.max(0,+v||0);if(f==='bq')v=Math.max(1,+v||1);if(f==='name'&&!v.trim())return render();
@@ -968,9 +978,100 @@ document.addEventListener('change',e=>{const el=e.target,p=cur();
 window.addEventListener('hashchange',()=>{fromHash();render()});
 setInterval(()=>{const el=$('#vrmv');if(el&&!document.hidden&&A&&!A.boat.vrmUrl)el.innerHTML=vrmBody()},4000);
 setInterval(()=>{if(A&&A.boat.vrmUrl&&!document.hidden)vrmFetch()},60000);setTimeout(()=>{if(A&&A.boat.vrmUrl)vrmFetch()},500);
-fromHash();render();seedFiles();
-/* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres) */
-try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{})}}catch(e){}
+
+/* ---------- Synchroniseren tussen je apparaten (versleuteld, via je eigen Cloudflare Worker) ---------- */
+const SYK=KEY+'-sync';
+let SY=null;try{SY=JSON.parse(localStorage.getItem(SYK))}catch(e){SY=null}
+let SYk=null,SYid=null,SYbusy=false,SYerr='',SYt=null,SYgen=0,SYagain=false;
+const syStore=()=>{try{if(SY)localStorage.setItem(SYK,JSON.stringify(SY));else localStorage.removeItem(SYK)}catch(e){}};
+const SYA='abcdefghjkmnpqrstuvwxyz23456789';
+function syNewCode(){return Array.from(crypto.getRandomValues(new Uint8Array(20)),x=>SYA[x%SYA.length]).join('').replace(/(.{5})(?=.)/g,'$1-')}
+const syNorm=c=>String(c||'').toLowerCase().replace(/[^a-z0-9]/g,'');
+const syFmt=c=>syNorm(c).replace(/(.{5})(?=.)/g,'$1-');
+function editing(){const ae=document.activeElement;return!$('#sheet').hidden||!!(ae&&/^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)&&ae.type!=='file')}
+async function syKeys(){if(SYk)return;const c=syNorm(SY.code),en=new TextEncoder(),h=async s=>new Uint8Array(await crypto.subtle.digest('SHA-256',en.encode(s)));
+  SYid=Array.from(await h('bootpaspoort-id:'+c),x=>x.toString(16).padStart(2,'0')).join('');
+  SYk=await crypto.subtle.importKey('raw',await h('bootpaspoort-key:'+c),'AES-GCM',false,['encrypt','decrypt'])}
+async function syEnc(u8){const iv=crypto.getRandomValues(new Uint8Array(12)),ct=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},SYk,u8)),o=new Uint8Array(12+ct.length);o.set(iv);o.set(ct,12);return o}
+async function syDec(buf){const u=new Uint8Array(buf);try{return new Uint8Array(await crypto.subtle.decrypt({name:'AES-GCM',iv:u.slice(0,12)},SYk,u.slice(12)))}catch(e){throw new Error('Koppelcode past niet bij deze gegevens')}}
+const syZ=typeof CompressionStream==='function';
+async function syPack(str){const b=new TextEncoder().encode(str);let body=b,f=0;if(syZ){try{body=new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());f=1}catch(e){body=b;f=0}}const o=new Uint8Array(1+body.length);o[0]=f;o.set(body,1);return o}
+async function syUnpack(u){const body=u.slice(1);if(u[0]===1)return new Response(new Blob([body]).stream().pipeThrough(new DecompressionStream('gzip'))).text();return new TextDecoder().decode(body)}
+function fileKeys(d){const ks=new Set();(d.docs||[]).forEach(x=>(x.files||[]).forEach(f=>{ks.add(f.k);if(f.thumb)ks.add(f.k+'-t')}));if(d.boat&&d.boat.zfoto)ks.add(d.boat.zfoto);return[...ks].filter(k=>/^[A-Za-z0-9_.-]{1,80}$/.test(k))}
+async function syFetch(p,o={}){const c=new AbortController(),tm=setTimeout(()=>c.abort(),45000);try{const r=await fetch(SY.w+'/sync/'+p,{cache:'no-store',...o,signal:c.signal});if(!r.ok&&r.status!==404){let m='';try{m=(await r.json()).error||''}catch(e){}throw new Error(m||'Server antwoordt '+r.status)}return r}catch(e){if(e.name==='AbortError')throw new Error('Geen antwoord van de server');if(e instanceof TypeError)throw new Error('Geen verbinding met de server');throw e}finally{clearTimeout(tm)}}
+function syDirty(){if(!SY)return;SYgen++;SY.dirty=true;SY.mt=Date.now();syStore();clearTimeout(SYt);SYt=setTimeout(syRun,4000)}
+async function syPush(){const gen=SYgen,up=new Set(SY.up||[]);
+  for(const k of fileKeys(A)){if(up.has(k))continue;const b=await fget(k).catch(()=>null);if(!b)continue;
+    const t=new TextEncoder().encode((b.type||'').slice(0,200)),pl=new Uint8Array(1+t.length+b.size);pl[0]=t.length;pl.set(t,1);pl.set(new Uint8Array(await b.arrayBuffer()),1+t.length);
+    await syFetch(SYid+'/f/'+k,{method:'PUT',body:await syEnc(pl)});up.add(k);SY.up=[...up];syStore()}
+  const r=await syFetch(SYid+'/state',{method:'PUT',headers:{'X-Mt':String(SY.mt||Date.now())},body:await syEnc(await syPack(JSON.stringify(A)))});
+  const j=await r.json();SY.base=j.ts;if(gen===SYgen)SY.dirty=false;else SYagain=true;syStore()}
+async function syPull(){const gen=SYgen,r=await syFetch(SYid+'/state');if(r.status===404)return false;
+  const ts=+r.headers.get('X-Ts')||0,data=JSON.parse(await syUnpack(await syDec(await r.arrayBuffer())));
+  if(!data||!data.parts)throw new Error('Onbekende gegevens');
+  const up=new Set(SY.up||[]);
+  for(const k of fileKeys(data)){up.add(k);if(await fget(k).catch(()=>null))continue;const f=await syFetch(SYid+'/f/'+k);if(f.status===404){up.delete(k);continue}
+    const u=await syDec(await f.arrayBuffer()),n=u[0];await fput(k,new Blob([u.slice(1+n)],{type:new TextDecoder().decode(u.slice(1,1+n))}))}
+  if(gen!==SYgen||editing())return false;
+  A=norm(data);setKind();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}URLS.clear();
+  SY.base=ts;SY.dirty=false;SY.up=[...up];syStore();if(S.tab==='start')S.tab='home';fromHash();render();return true}
+async function syRun(){if(!SY||!SY.code||!SY.w)return;if(SYbusy){SYagain=true;return}SYbusy=true;SYagain=false;syView();
+  try{await syKeys();const r=await syFetch(SYid+'/ts'),{ts,mt}=await r.json();
+    if(ts&&ts!==SY.base){
+      if(SY.dirty&&A&&(SY.mt||0)>(mt||0))await syPush();
+      else if(!editing()){if(await syPull())toast('Nieuwste gegevens opgehaald')}
+    }else if(A&&(SY.dirty||!ts))await syPush();
+    SY.last=Date.now();SYerr='';syStore()}
+  catch(e){SYerr=e.message||'Synchroniseren lukt nu niet'}
+  finally{SYbusy=false;syView();if(SYagain){SYagain=false;clearTimeout(SYt);SYt=setTimeout(syRun,2000)}}}
+const syLink=()=>location.origin+location.pathname+'#koppel='+syNorm(SY.code)+'@'+SY.w.replace(/^https:\/\//,'');
+function syStatus(){if(!SY)return'';if(SYbusy)return'Bezig met synchroniseren…';if(SYerr)return'<b style="color:#B4232A">Niet gelukt:</b> '+esc(SYerr)+'. Ik probeer het straks opnieuw.';
+  const t=SY.last?new Date(SY.last):null;return(SY.dirty?'Wijzigingen worden verstuurd…':'Alles is bijgewerkt.')+(t?' Laatst gecontroleerd om '+t.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+'.':'')}
+function syView(){const el=$('#systat');if(el)el.innerHTML=syStatus()}
+function syncCard(){const w=SY?SY.w:(S.syw!=null?S.syw:vrmClean(A.boat.vrmUrl));
+  if(SY)return`<h2>Synchroniseren</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0"><b>Aan op dit apparaat.</b> Wijzigingen gaan vanzelf naar je andere apparaten, en de nieuwste versie wordt vanzelf opgehaald. Alles wordt versleuteld met je koppelcode.</p>
+<p class="note" id="systat" style="margin:0">${syStatus()}</p>
+<button class="btn p" data-a="sylink">Ander apparaat koppelen</button>
+<button class="btn" data-a="synow">Nu synchroniseren</button>
+${S.sycode?`<div class="pre" style="font-size:18px;letter-spacing:.04em">${esc(syFmt(SY.code))}</div><p class="note" style="margin:0">Bewaar deze koppelcode goed, bijvoorbeeld in je wachtwoordbeheer. Zonder code kan niemand je gegevens lezen, ook jij niet.</p>`:'<button class="btn" data-a="sycode">Koppelcode tonen</button>'}
+<button class="btn" data-a="syoff">Uitzetten op dit apparaat</button>
+<p class="note" style="margin:0">App-versie ${APPV} · via ${esc(SY.w.replace(/^https:\/\//,''))}</p></div>`;
+  return`<h2>Synchroniseren</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Houd je telefoon, tablet en pc automatisch gelijk. De app versleutelt alles met een koppelcode voordat het je apparaat verlaat.</p>
+<div class="f"><label for="sy-w">Adres van je Worker</label><input id="sy-w" value="${esc(w||'')}" placeholder="https://….workers.dev"></div>
+<button class="btn p" data-a="syon">Aanzetten: dit apparaat heeft de nieuwste gegevens</button>
+<div class="f"><label for="sy-c">Of koppel met een bestaande code</label><input id="sy-c" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+<button class="btn" data-a="syjoin">Koppelen en nieuwste gegevens ophalen</button>
+<p class="note" style="margin:0">App-versie ${APPV}</p></div>`}
+async function syTest(w){const r=await fetch(w+'/sync/ping',{cache:'no-store'}).catch(()=>null);if(!r)throw new Error('De Worker is niet bereikbaar');let j={};try{j=await r.json()}catch(e){}if(!r.ok||!j.ok)throw new Error(j.error||'De Worker kent synchroniseren nog niet. Zet eerst de nieuwe code erin.');}
+async function syStart(w,code,mine){w=vrmClean(w);if(!w)return toast('Vul het adres van je Worker in');if(syNorm(code).length<16)return toast('Deze koppelcode is te kort');
+  toast('Verbinden…');try{await syTest(w)}catch(e){return toast(e.message)}
+  const prev=SY;SY={w,code:syNorm(code),dirty:!!(mine&&A),mt:Date.now(),up:[]};SYk=null;SYid=null;SYerr='';
+  if(!mine){try{await syKeys();const{ts}=await(await syFetch(SYid+'/ts')).json();if(!ts)throw new Error('Bij deze koppelcode staan nog geen gegevens')}catch(e){SY=prev;SYk=null;SYid=null;return toast(e.message)}}
+  syStore();S.sycode=!!mine;render();await syRun();
+  if(!SYerr)toast(mine?'Synchroniseren staat aan':'Gekoppeld')}
+async function syShare(){const url=syLink();try{if(navigator.share){await navigator.share({title:'Boot paspoort koppelen',text:'Open deze link op je andere apparaat om Boot paspoort te koppelen. Deel hem met niemand anders.',url});return}}catch(e){if(e&&e.name==='AbortError')return}
+  try{await navigator.clipboard.writeText(url);toast('Koppellink gekopieerd. Open hem op je andere apparaat.')}catch(e){$('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Koppellink</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div><p class="note">Open deze link op je andere apparaat. Deel hem met niemand anders.</p><div class="pre" style="word-break:break-all">${esc(url)}</div>`;$('#sheet').hidden=false}}
+function syFromHash(){const m=(location.hash||'').match(/^#koppel=([a-z0-9]{16,})@([A-Za-z0-9.-]+)$/i);if(!m)return;try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  const w='https://'+m[2],code=m[1];if(SY&&syNorm(SY.code)===syNorm(code)&&SY.w===w)return toast('Dit apparaat is al gekoppeld');
+  if(!A)return syStart(w,code,false);
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Dit apparaat koppelen</b><button class="back" data-a="close" aria-label="Sluiten">×</button></div>
+<div class="conf"><b>De gegevens van ${esc(A.boat.naam||'je boot')} op dit apparaat worden vervangen door de nieuwste versie van je andere apparaat.</b><span class="note">Daarna blijven al je apparaten vanzelf gelijk.</span></div>
+<button class="btn p" data-a="syjoinlink" data-w="${esc(w)}" data-c="${esc(code)}">Koppelen</button>`;$('#sheet').hidden=false}
+/* Wanneer synchroniseren: bij openen, bij terugkomen in de app, elke halve minuut en kort na een wijziging */
+document.addEventListener('visibilitychange',()=>{if(!SY)return;if(document.hidden){if(SY.dirty){clearTimeout(SYt);syRun()}}else syRun()});
+window.addEventListener('online',()=>syRun());
+setInterval(()=>{if(SY&&!document.hidden)syRun()},30000);
+
+fromHash();render();seedFiles();syFromHash();setTimeout(syRun,300);
+/* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres), en altijd de nieuwste app-versie */
+try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
+  if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
+    navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(reg=>{document.addEventListener('visibilitychange',()=>{if(!document.hidden)reg.update().catch(()=>{})})}).catch(()=>{});
+    navigator.serviceWorker.addEventListener('controllerchange',()=>{if(had&&!rl&&!editing()){rl=true;location.reload()}})}
+  /* Nieuwe versie online gezet terwijl de app openstond? Bij terugkomen in de app vanzelf herladen. */
+  const tag=async()=>{try{const r=await fetch(location.pathname,{method:'HEAD',cache:'no-store'});return r.ok?(r.headers.get('etag')||r.headers.get('last-modified')||''):''}catch(e){return''}};
+  let tag0=null,tagT=0;tag().then(t=>tag0=t);
+  document.addEventListener('visibilitychange',async()=>{if(document.hidden||!tag0||Date.now()-tagT<60000)return;tagT=Date.now();const t=await tag();if(t&&t!==tag0&&!editing()&&!(SY&&SY.dirty))location.reload()})}}catch(e){}
 }
 </script>
 </body></html>
