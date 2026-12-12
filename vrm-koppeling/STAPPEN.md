@@ -21,3 +21,26 @@ Overzicht → Aan boord nu → Koppeling instellen → plak het Worker-adres.
 De waarden verversen elke minuut.
 
 Werkt alleen in de app op https://jaapwent.github.io/bootpaspoort/ (niet in de Claude-weergave).
+
+# Synchroniseren tussen je apparaten (dezelfde Worker)
+
+Dezelfde Worker bewaart ook je Boot paspoort-gegevens, zodat telefoon, tablet en pc altijd gelijk zijn.
+De app versleutelt alles met je koppelcode voordat het je apparaat verlaat. In Cloudflare staat alleen onleesbare data.
+
+## 1. Opslag maken (eenmalig)
+Cloudflare → Storage & databases → **Workers KV** → Create (namespace) → naam `bootpaspoort` → Create.
+
+## 2. Opslag aan de Worker koppelen
+Workers & Pages → je Worker → **Bindings** → Add binding → **KV namespace** →
+Variable name `BP`, namespace `bootpaspoort` → Add binding / Deploy.
+
+## 3. Nieuwe code in de Worker
+Je Worker → Edit code → vervang alles door de inhoud van worker.js → Deploy.
+Controle: `https://<je-worker>.workers.dev/sync/ping` geeft `{"ok":true}`.
+
+## 4. In de app
+- Op het apparaat met de **nieuwste** gegevens: Delen → Synchroniseren → Worker-adres → **Aanzetten**.
+- Tik **Ander apparaat koppelen** en open die link op je telefoon (of typ daar de koppelcode).
+- Klaar: daarna gaat alles vanzelf. Bewaar de koppelcode in je wachtwoordbeheer.
+
+Gratis tegoed Workers KV: 1.000 keer opslaan en 100.000 keer lezen per dag, 1 GB opslag.
