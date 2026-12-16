@@ -253,7 +253,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:righ
 {
 /* ---------- Uitvoering: 'blanco' (om te delen) of 'borabora' (met de gegevens van Bora Bora) ---------- */
 const ED='blanco';
-const APPV='2026-12-12';
+const APPV='2026-12-15';
 const KEY='bootpaspoort-'+ED;
 
 /* ---------- Systemen per soort boot: [naam, controle-interval maanden, levensduur jaren, interval draaiuren, urenmeter m=motor g=generator] ---------- */
@@ -884,6 +884,9 @@ const cur=()=>A&&A.parts.find(x=>x.id===S.id);
 const bumpMeter=(m,u)=>{if(u==null)return;const k=m==='g'?'urenGen':'urenMotor';if(u>(num(A.boat[k])??-1))A.boat[k]=u};
 document.addEventListener('click',e=>{if(e.target===$('#sheet'))return closeSheet();const t=e.target.closest('[data-a]');if(!t)return;const a=t.dataset.a,p=cur();
   switch(a){
+  case'sykeep':return syChoose(true);
+  case'sytake':return syChoose(false);
+  case'syprev':return syRestorePrev();
   case'syon':return syStart(($('#sy-w')||{}).value,syNewCode(),true);
   case'syjoin':return syStart(($('#sy-w')||{}).value,($('#sy-c')||{}).value,false);
   case'syjoinlink':$('#sheet').hidden=true;return syStart(t.dataset.w,t.dataset.c,false);
@@ -1006,47 +1009,75 @@ async function syPush(){const gen=SYgen,up=new Set(SY.up||[]);
     await syFetch(SYid+'/f/'+k,{method:'PUT',body:await syEnc(pl)});up.add(k);SY.up=[...up];syStore()}
   const r=await syFetch(SYid+'/state',{method:'PUT',headers:{'X-Mt':String(SY.mt||Date.now())},body:await syEnc(await syPack(JSON.stringify(A)))});
   const j=await r.json();SY.base=j.ts;if(gen===SYgen)SY.dirty=false;else SYagain=true;syStore()}
-async function syPull(){const gen=SYgen,r=await syFetch(SYid+'/state');if(r.status===404)return false;
-  const ts=+r.headers.get('X-Ts')||0,data=JSON.parse(await syUnpack(await syDec(await r.arrayBuffer())));
-  if(!data||!data.parts)throw new Error('Onbekende gegevens');
-  const up=new Set(SY.up||[]);
-  for(const k of fileKeys(data)){up.add(k);if(await fget(k).catch(()=>null))continue;const f=await syFetch(SYid+'/f/'+k);if(f.status===404){up.delete(k);continue}
-    const u=await syDec(await f.arrayBuffer()),n=u[0];await fput(k,new Blob([u.slice(1+n)],{type:new TextDecoder().decode(u.slice(1,1+n))}))}
-  if(gen!==SYgen||editing())return false;
-  A=norm(data);setKind();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}URLS.clear();
-  SY.base=ts;SY.dirty=false;SY.up=[...up];syStore();if(S.tab==='start')S.tab='home';fromHash();render();return true}
-async function syRun(){if(!SY||!SY.code||!SY.w)return;if(SYbusy){SYagain=true;return}SYbusy=true;SYagain=false;syView();
+/* Hoeveel echte gegevens zitten erin? Gebruikt om nooit een volle versie te vervangen door een (bijna) lege. */
+function cnt(d){if(!d||!d.parts)return 0;let n=d.parts.filter(p=>!isEmpty(p)).length+(d.docs||[]).length+(d.fuel||[]).length;Object.values(d.lists||{}).forEach(l=>{if(Array.isArray(l))n+=l.length});return n}
+const bigLoss=(have,get)=>have>=10&&get<have*0.6;
+/* Veiligheidskopie op dit apparaat, vóór elke vervanging door een andere versie */
+async function syKeep(why){if(!A||!cnt(A))return;try{await fput('vorige-staat',new Blob([JSON.stringify({t:Date.now(),why,n:cnt(A),naam:A.boat.naam,data:A})],{type:'application/json'}));SYprev=null}catch(e){}}
+let SYprev=null,SYask=null,SYprog='';
+async function syPrevInfo(){if(SYprev!==null)return SYprev;try{const b=await fget('vorige-staat');SYprev=b?JSON.parse(await b.text()):false}catch(e){SYprev=false}return SYprev}
+async function syGet(){const r=await syFetch(SYid+'/state');if(r.status===404)return null;
+  const ts=+r.headers.get('X-Ts')||0,mt=+r.headers.get('X-Mt')||0,data=JSON.parse(await syUnpack(await syDec(await r.arrayBuffer())));
+  if(!data||!data.parts)throw new Error('Onbekende gegevens');return{ts,mt,data}}
+async function syApply(R){await syKeep('vervangen door versie van '+new Date(R.mt||R.ts).toLocaleString('nl-NL'));
+  A=norm(R.data);setKind();try{localStorage.setItem(KEY,JSON.stringify(A))}catch(e){}URLS.clear();
+  SY.base=R.ts;SY.dirty=false;SYgen++;syStore();if(S.tab==='start')S.tab='home';fromHash();if(!$('#sheet').hidden&&SYprog)$('#sheet').hidden=true;SYprog='';render();
+  /* Daarna de documenten en foto's ophalen */
+  const up=new Set(SY.up||[]),ks=fileKeys(R.data),miss=[];for(const k of ks){up.add(k);if(!(await fget(k).catch(()=>null)))miss.push(k)}
+  let i=0;for(const k of miss){i++;if(miss.length>3&&i%3===1)toast(`Documenten ophalen ${i} van ${miss.length}…`);
+    try{const f=await syFetch(SYid+'/f/'+k);if(f.status===404){up.delete(k);continue}const u=await syDec(await f.arrayBuffer()),n=u[0];await fput(k,new Blob([u.slice(1+n)],{type:new TextDecoder().decode(u.slice(1,1+n))}))}catch(e){up.delete(k)}}
+  SY.up=[...up];syStore();URLS.clear();if(miss.length&&!editing())render()}
+function syAskView(R){const l=A,nl=cnt(l),nr=cnt(R.data),d=t=>t?new Date(t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'onbekend';SYask=R;
+  $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Welke versie wil je houden?</b></div>
+<p class="note">De versie in de cloud heeft veel minder gegevens dan dit apparaat. Om niets kwijt te raken vraag ik het je eerst.</p>
+<button class="btn p" data-a="sykeep" style="height:auto;padding:12px;text-align:left;display:block"><b>Dit apparaat</b><br><span style="font-weight:400">${esc(l.boat.naam||'Zonder naam')} · ${nl} gegevens · gewijzigd ${d(SY.mt)}</span></button>
+<button class="btn" data-a="sytake" style="height:auto;padding:12px;text-align:left;display:block;margin-top:10px"><b>De cloud</b><br><span style="font-weight:400">${esc(R.data.boat.naam||'Zonder naam')} · ${nr} gegevens · gewijzigd ${d(R.mt)}</span></button>
+<p class="note">Wat je niet kiest, blijft als vorige versie op dit apparaat bewaard.</p>`;$('#sheet').hidden=false}
+async function syRun(){if(!SY||!SY.code||!SY.w)return;if(SYask){if($('#sheet').hidden)syAskView(SYask);return}if(SYbusy){SYagain=true;return}SYbusy=true;SYagain=false;syView();
   try{await syKeys();const r=await syFetch(SYid+'/ts'),{ts,mt}=await r.json();
-    if(ts&&ts!==SY.base){
-      if(SY.dirty&&A&&(SY.mt||0)>(mt||0))await syPush();
-      else if(!editing()){if(await syPull())toast('Nieuwste gegevens opgehaald')}
-    }else if(A&&(SY.dirty||!ts))await syPush();
+    if(!ts){if(A&&(SY.owner||SY.base))await syPush()}
+    else if(ts!==SY.base){
+      if(!SY.base||!A){/* Eerste keer op dit apparaat: altijd de cloudversie nemen, nooit iets terugsturen */const R=await syGet();if(R){await syApply(R);toast('Gegevens opgehaald')}}
+      else if(SY.dirty&&(SY.mt||0)>(mt||0)){/* Beide gewijzigd, hier het nieuwst: eerst kijken of we niet veel weggooien */const R=await syGet();
+        if(R&&bigLoss(cnt(R.data),cnt(A))){syAskView(R)}else{if(R)SY.base=R.ts;await syPush()}}
+      else if(!editing()||SYprog){const R=await syGet();if(R){if(bigLoss(cnt(A),cnt(R.data)))syAskView(R);else{await syApply(R);toast('Nieuwste gegevens opgehaald')}}}
+    }else if(A&&SY.dirty)await syPush();
     SY.last=Date.now();SYerr='';syStore()}
-  catch(e){SYerr=e.message||'Synchroniseren lukt nu niet'}
+  catch(e){SYerr=e.message||'Synchroniseren lukt nu niet';if(SYprog){SYprog='';$('#sheet').hidden=true;toast('Ophalen lukt nog niet: '+SYerr)}}
   finally{SYbusy=false;syView();if(SYagain){SYagain=false;clearTimeout(SYt);SYt=setTimeout(syRun,2000)}}}
+async function syChoose(keep){const R=SYask;SYask=null;$('#sheet').hidden=true;if(!R)return;
+  if(keep){const own=JSON.parse(JSON.stringify(A));A=norm(R.data);await syKeep('cloudversie, niet gekozen');A=own;SY.base=R.ts;SY.dirty=true;SY.mt=Date.now();SYgen++;syStore();toast('Jouw versie gaat naar de cloud');}
+  else{await syApply(R);toast('Cloudversie opgehaald')}
+  syRun()}
+async function syRestorePrev(){const p=await syPrevInfo();if(!p||!p.data)return toast('Geen vorige versie gevonden');const cur=A;A=norm(p.data);setKind();
+  try{if(cur&&cnt(cur))await fput('vorige-staat',new Blob([JSON.stringify({t:Date.now(),why:'teruggezet',n:cnt(cur),naam:cur.boat.naam,data:cur})],{type:'application/json'}))}catch(e){}
+  SYprev=null;save();URLS.clear();if(S.tab==='start')S.tab='home';render();toast('Vorige versie teruggezet')}
+
 const syLink=()=>location.origin+location.pathname+'#koppel='+syNorm(SY.code)+'@'+SY.w.replace(/^https:\/\//,'');
 function syStatus(){if(!SY)return'';if(SYbusy)return'Bezig met synchroniseren…';if(SYerr)return'<b style="color:#B4232A">Niet gelukt:</b> '+esc(SYerr)+'. Ik probeer het straks opnieuw.';
   const t=SY.last?new Date(SY.last):null;return(SY.dirty?'Wijzigingen worden verstuurd…':'Alles is bijgewerkt.')+(t?' Laatst gecontroleerd om '+t.toLocaleTimeString('nl-NL',{hour:'2-digit',minute:'2-digit'})+'.':'')}
-function syView(){const el=$('#systat');if(el)el.innerHTML=syStatus()}
-function syncCard(){const w=SY?SY.w:(S.syw!=null?S.syw:vrmClean(A.boat.vrmUrl));
+function syView(){const el=$('#systat');if(el)el.innerHTML=syStatus();const pv=$('#syprev');if(pv&&!pv.dataset.f){pv.dataset.f=1;syPrevInfo().then(p=>{if(p&&p.data)pv.innerHTML=`<button class="btn" data-a="syprev">Vorige versie terugzetten</button><p class="note" style="margin:6px 0 0">${esc(p.naam||'')} · ${p.n} gegevens · bewaard ${new Date(p.t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'})}</p>`})}}
+function syncCard(){setTimeout(syView,0);const w=SY?SY.w:(S.syw!=null?S.syw:vrmClean(A.boat.vrmUrl));
   if(SY)return`<h2>Synchroniseren</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0"><b>Aan op dit apparaat.</b> Wijzigingen gaan vanzelf naar je andere apparaten, en de nieuwste versie wordt vanzelf opgehaald. Alles wordt versleuteld met je koppelcode.</p>
 <p class="note" id="systat" style="margin:0">${syStatus()}</p>
 <button class="btn p" data-a="sylink">Ander apparaat koppelen</button>
 <button class="btn" data-a="synow">Nu synchroniseren</button>
 ${S.sycode?`<div class="pre" style="font-size:18px;letter-spacing:.04em">${esc(syFmt(SY.code))}</div><p class="note" style="margin:0">Bewaar deze koppelcode goed, bijvoorbeeld in je wachtwoordbeheer. Zonder code kan niemand je gegevens lezen, ook jij niet.</p>`:'<button class="btn" data-a="sycode">Koppelcode tonen</button>'}
 <button class="btn" data-a="syoff">Uitzetten op dit apparaat</button>
+<div id="syprev"></div>
 <p class="note" style="margin:0">App-versie ${APPV} · via ${esc(SY.w.replace(/^https:\/\//,''))}</p></div>`;
   return`<h2>Synchroniseren</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Houd je telefoon, tablet en pc automatisch gelijk. De app versleutelt alles met een koppelcode voordat het je apparaat verlaat.</p>
 <div class="f"><label for="sy-w">Adres van je Worker</label><input id="sy-w" value="${esc(w||'')}" placeholder="https://….workers.dev"></div>
 <button class="btn p" data-a="syon">Aanzetten: dit apparaat heeft de nieuwste gegevens</button>
 <div class="f"><label for="sy-c">Of koppel met een bestaande code</label><input id="sy-c" placeholder="xxxxx-xxxxx-xxxxx-xxxxx" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
 <button class="btn" data-a="syjoin">Koppelen en nieuwste gegevens ophalen</button>
-<p class="note" style="margin:0">App-versie ${APPV}</p></div>`}
+<div id="syprev"></div><p class="note" style="margin:0">App-versie ${APPV}</p></div>`}
 async function syTest(w){const r=await fetch(w+'/sync/ping',{cache:'no-store'}).catch(()=>null);if(!r)throw new Error('De Worker is niet bereikbaar');let j={};try{j=await r.json()}catch(e){}if(!r.ok||!j.ok)throw new Error(j.error||'De Worker kent synchroniseren nog niet. Zet eerst de nieuwe code erin.');}
 async function syStart(w,code,mine){w=vrmClean(w);if(!w)return toast('Vul het adres van je Worker in');if(syNorm(code).length<16)return toast('Deze koppelcode is te kort');
   toast('Verbinden…');try{await syTest(w)}catch(e){return toast(e.message)}
   const prev=SY;SY={w,code:syNorm(code),dirty:!!(mine&&A),mt:Date.now(),up:[]};SYk=null;SYid=null;SYerr='';
   if(!mine){try{await syKeys();const{ts}=await(await syFetch(SYid+'/ts')).json();if(!ts)throw new Error('Bij deze koppelcode staan nog geen gegevens')}catch(e){SY=prev;SYk=null;SYid=null;return toast(e.message)}}
+  SY.owner=!!mine;if(!mine){SY.base=0;SY.dirty=false;SYprog='1';$('#pan').innerHTML=`<b style="font-size:20px">Gegevens ophalen…</b><p class="note">De nieuwste versie komt van je andere apparaat. Even geduld, dit scherm sluit vanzelf.</p>`;$('#sheet').hidden=false}
   syStore();S.sycode=!!mine;render();await syRun();
   if(!SYerr)toast(mine?'Synchroniseren staat aan':'Gekoppeld')}
 async function syShare(){const url=syLink();try{if(navigator.share){await navigator.share({title:'Boot paspoort koppelen',text:'Open deze link op je andere apparaat om Boot paspoort te koppelen. Deel hem met niemand anders.',url});return}}catch(e){if(e&&e.name==='AbortError')return}
