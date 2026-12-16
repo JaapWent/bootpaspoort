@@ -253,7 +253,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:righ
 {
 /* ---------- Uitvoering: 'blanco' (om te delen) of 'borabora' (met de gegevens van Bora Bora) ---------- */
 const ED='blanco';
-const APPV='2026-12-16';
+const APPV='2026-12-16b';
 const KEY='bootpaspoort-'+ED;
 
 /* ---------- Systemen per soort boot: [naam, controle-interval maanden, levensduur jaren, interval draaiuren, urenmeter m=motor g=generator] ---------- */
@@ -606,6 +606,24 @@ async function buildZip(kind){const Z=await loadZip(),z=new Z(),data=kind==='ove
 const zipName=kind=>`${kind==='overdracht'?'Overdracht':'Back-up'} Boot paspoort ${A.boat.naam} ${ymd(T)}.zip`.replace(/[\\/:*?"<>|]/g,'');
 async function exportZip(kind){toast(kind==='overdracht'?'Overdrachtspakket maken…':'Back-up maken…');try{const{blob,miss}=await buildZip(kind);const r=await saveFile(zipName(kind),blob);
   if(r==='saved'&&kind!=='overdracht'){A.lastBackup=new Date().toISOString();save();render()}toast(r==='saved'?(kind==='overdracht'?'Overdrachtspakket opgeslagen':'Back-up opgeslagen')+(miss?` (${miss} bestand(en) niet gevonden)`:''):r==='declined'?'Opslaan geannuleerd':'Opslaan lukt hier niet')}catch(e){toast('Maken lukt niet. Controleer je internetverbinding.')}}
+/* ---------- Automatische back-up: elke week een zip in een gekozen map (bijv. OneDrive), alleen op pc ---------- */
+const BKOK=!!window.showDirectoryPicker,BKL=KEY+'-bk',BKDAY=7*864e5;let BKH=null,BKwait=false,BKbusy=false;
+const bkLast=()=>{try{return(JSON.parse(localStorage.getItem(BKL)||'{}').last)||0}catch(e){return 0}};
+async function bkLoad(){if(!BKOK)return;try{BKH=(await fget('bk-map'))||null}catch(e){BKH=null}}
+async function bkWrite(){if(!BKH||BKbusy||!A)return;BKbusy=true;try{const{blob,miss}=await buildZip('backup'),name=zipName('backup');
+  const fh=await BKH.getFileHandle(name,{create:true}),w=await fh.createWritable();await w.write(blob);await w.close();
+  /* Alleen de 8 nieuwste automatische back-ups bewaren */
+  const old=[];for await(const[n,h]of BKH.entries())if(h.kind==='file'&&/^Back-up Boot paspoort .* \d{4}-\d{2}-\d{2}\.zip$/.test(n))old.push(n);old.sort((a,b)=>a.slice(-14)<b.slice(-14)?1:-1);for(const n of old.slice(8))try{await BKH.removeEntry(n)}catch(e){}
+  localStorage.setItem(BKL,JSON.stringify({last:Date.now()}));BKwait=false;A.lastBackup=new Date().toISOString();save();render();toast('Back-up opgeslagen in '+BKH.name+(miss?` (${miss} bestand(en) niet gevonden)`:''))}catch(e){toast('Back-up opslaan lukt niet: '+(e.message||''))}BKbusy=false}
+async function bkAuto(){if(!BKH||!A||!cnt(A)||Date.now()-bkLast()<BKDAY)return;let p='denied';try{p=await BKH.queryPermission({mode:'readwrite'})}catch(e){}
+  if(p==='granted')return bkWrite();if(!BKwait){BKwait=true;render()}}
+async function bkNow(){if(!BKH)return bkPick();try{if((await BKH.queryPermission({mode:'readwrite'}))!=='granted'&&(await BKH.requestPermission({mode:'readwrite'}))!=='granted')return toast('Geen toestemming voor de map')}catch(e){}return bkWrite()}
+async function bkPick(){try{const h=await window.showDirectoryPicker({id:'bootpaspoort-backup',mode:'readwrite',startIn:'documents'});await fput('bk-map',h);BKH=h;localStorage.removeItem(BKL);toast('Back-upmap: '+h.name);await bkWrite()}catch(e){if(e&&e.name!=='AbortError')toast('Map kiezen lukt niet')}}
+async function bkOff(){try{await fdel('bk-map')}catch(e){}BKH=null;BKwait=false;localStorage.removeItem(BKL);render();toast('Automatische back-up staat uit')}
+function bkCard(){if(!BKOK)return`<p class="note" style="margin:0">Automatische back-up werkt op je pc (Edge of Chrome). Op dit apparaat maak je een back-up met de knop hieronder.</p>`;
+  if(!BKH)return`<button class="btn p" data-a="bkpick">Automatische back-up instellen</button><p class="note" style="margin:0">Kies één keer je map <b>OneDrive › Claude › Boot paspoort</b>. Daarna zet de app er elke week zelf een back-up in en bewaart de laatste 8.</p>`;
+  const l=bkLast();return`<div class="row" style="justify-content:space-between;gap:8px;flex-wrap:wrap"><span><b>Automatisch elke week</b><br><span class="note">Map: ${esc(BKH.name)}${l?' · laatst '+fd(new Date(l)):''}</span></span><span class="row" style="gap:6px"><button class="btn s" data-a="bknow" ${BKbusy?'disabled':''}>Nu maken</button><button class="btn s" data-a="bkpick">Andere map</button><button class="btn s" data-a="bkoff">Uit</button></span></div>`}
+function bkBanner(){return BKwait&&BKH?`<div class="conf" style="margin:12px 0"><b>Tijd voor de wekelijkse back-up.</b><span class="note">Klik om hem in ${esc(BKH.name)} op te slaan.</span><button class="btn s p" data-a="bknow">Back-up maken</button></div>`:''}
 async function readPack(file){const Z=await loadZip();let meta,z=null;
   if(/\.json$/i.test(file.name)||file.type==='application/json')meta=JSON.parse(await file.text());else{z=await Z.loadAsync(file);const j=z.file('paspoort.json');if(!j)throw new Error('Geen paspoort.json in dit bestand');meta=JSON.parse(await j.async('string'))}
   if(!meta||meta.app!=='Boot paspoort'||!meta.data||!meta.data.parts)throw new Error('Dit is geen Boot paspoort-bestand');return{meta,z}}
@@ -729,7 +747,7 @@ function home(){const P=A.parts,s=stats(P),tot=P.length,fill=tot-s.leeg,pct=Math
   const next=P.filter(hasDue).sort((a,b)=>sortKey(a)-sortKey(b)).slice(0,5);const b=A.boat,mot=A.kind==='motor';
   const fc=fuelCalc(),lf=fc.rows[fc.rows.length-1];
   return`${cover()}
-${energie()}
+${bkBanner()}${energie()}
 ${passport()}
 <h2>Documenten</h2><div class="card list" style="padding-block:0"><button class="lr" data-a="tab" data-t="docs"><span class="lt"><span class="t">${A.docs.length?A.docs.length+' documenten':'Nog geen documenten'}</span><span class="s">${A.docs.length?A.docs.filter(d=>d.vis==='vertrouwelijk').length+' vertrouwelijk · '+A.docs.filter(d=>d.vis!=='vertrouwelijk').length+' algemeen':'Polis, aankoopnota en facturen toevoegen'}</span></span><span class="chev">›</span></button></div>
 <h2>Onderhoud</h2><section class="hero"><div class="hours"><span>Draaiuren: motor <span class="code">${fU(b.urenMotor)}</span>${mot?` · generator <span class="code">${fU(b.urenGen)}</span>`:''}</span><button class="btn s" data-a="uren">Bijwerken</button></div>
@@ -838,6 +856,7 @@ function delen(){const b=A.boat,s=stats(A.parts),mot=A.kind==='motor';
 <div class="segv"><button data-a="xfull" data-v="1" aria-pressed="${S.xfull!==false}"><b>Volledig</b><span>Alles, voor jezelf</span></button><button data-a="xfull" data-v="" aria-pressed="${S.xfull===false}"><b>Voor overdracht</b><span>Zonder vertrouwelijke documenten, polis, to do en contacten</span></button></div>
 <button class="btn p" data-a="xlsx">Download Excel-bestand</button></div>
 <h2>Back-up en OneDrive</h2><div class="card" style="display:flex;flex-direction:column;gap:10px"><p class="note" style="margin:0">Een back-up bevat alles, ook je documenten en foto’s. ${A.lastBackup?'Laatste back-up: '+fd(new Date(A.lastBackup))+'.':'<b>Er is nog geen back-up gemaakt.</b>'}</p>
+${bkCard()}
 ${MCP?`<button class="btn p" data-a="od" ${S.odBusy?'disabled':''}>${S.odBusy?'Bezig met OneDrive…':'Back-up naar OneDrive/Claude/Boot paspoort'}</button>`:''}
 <button class="btn ${MCP?'':'p'}" data-a="zip" data-v="backup">Back-up downloaden (.zip)</button>
 <label class="btn">Back-up of overdracht inlezen<input type="file" accept=".zip,.json,application/zip,application/json" data-pack="1" hidden></label>
@@ -925,7 +944,7 @@ document.addEventListener('click',e=>{if(e.target===$('#sheet'))return closeShee
     if(!o[D.f[0][0]]){$('#lf-err').hidden=false;return}if(S.lid)Object.assign(L_(S.lk).find(x=>x.id===S.lid),o);else L_(S.lk).push({id:'l'+(++A.ln),...o});save();$('#sheet').hidden=true;toast('Opgeslagen');return render()}
   case'xfull':S.xfull=!!t.dataset.v;return render();
   case'xlsx':return exportXlsx(S.xfull!==false);
-  case'zip':return exportZip(t.dataset.v);
+  case'zip':return exportZip(t.dataset.v);case'bkpick':return bkPick();case'bknow':return bkNow();case'bkoff':return bkOff();
   case'od':return oneDrive();
   case'packok':return applyPack();
   case'lf':S.lf=t.dataset.v;return go({tab:'lijst'});
@@ -1101,7 +1120,7 @@ document.addEventListener('visibilitychange',()=>{if(!SY)return;if(document.hidd
 window.addEventListener('online',()=>syRun());
 setInterval(()=>{if(SY&&!document.hidden)syRun()},30000);
 
-fromHash();render();seedFiles();syFromHash();setTimeout(syRun,300);setTimeout(relinkFiles,1500);
+fromHash();render();seedFiles();syFromHash();setTimeout(syRun,300);setTimeout(relinkFiles,1500);bkLoad().then(()=>{if(BKH&&S.tab==='delen')render();setTimeout(bkAuto,8000)});setInterval(bkAuto,36e5);document.addEventListener('visibilitychange',()=>{if(!document.hidden)setTimeout(bkAuto,3000)});
 /* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres), en altijd de nieuwste app-versie */
 try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
   if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
