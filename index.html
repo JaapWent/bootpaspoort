@@ -253,7 +253,7 @@ td{padding:7px 6px;border-bottom:1px solid var(--line)}td.n,th.n{text-align:righ
 {
 /* ---------- Uitvoering: 'blanco' (om te delen) of 'borabora' (met de gegevens van Bora Bora) ---------- */
 const ED='blanco';
-const APPV='2026-12-15';
+const APPV='2026-12-16';
 const KEY='bootpaspoort-'+ED;
 
 /* ---------- Systemen per soort boot: [naam, controle-interval maanden, levensduur jaren, interval draaiuren, urenmeter m=motor g=generator] ---------- */
@@ -409,6 +409,14 @@ async function addFiles(files,o){files=[...files];if(!files.length)return;toast(
   const mk=fs=>{const base=(fs[0].name||'').replace(/\.[a-z0-9]+$/i,'').replace(/[_-]+/g,' ').trim();const p=o.part?A.parts.find(x=>x.id===o.part):null;
     const soort=o.soort||(p?'factuur':'factuur');const d={id:'d'+(++A.dn),titel:/^(image|IMG|scan|photo|PXL)/i.test(base)||!base?'':base,soort,datum:ymd(T),bedrag:'',wie:'',part:o.part||'',vis:SO[soort][2],tot:'',note:'',files:fs,add:new Date().toISOString()};A.docs.push(d);if(!first)first=d};
   if(imgs.length)mk(imgs);pdfs.forEach(f=>mk([f]));save();render();openDoc(first.id,true)}
+/* Herstel: documenten zonder bestand (uit een Excel-herstel) weer koppelen aan losse bestanden die nog op dit apparaat staan */
+async function relinkFiles(){try{if(!A||!A.docs)return;const need=A.docs.filter(d=>d.herstel&&!(d.files||[]).length);if(!need.length)return;
+  const keys=(await idb('readonly',s=>s.getAllKeys()))||[],ks=new Set(keys),used=new Set(fileKeys(A));
+  const orph=keys.filter(k=>typeof k==='string'&&/^f[0-9a-z]{8}/.test(k)&&!k.endsWith('-t')&&!used.has(k)).sort();if(!orph.length)return;
+  const mk=async k=>{const b=await fget(k);const pdf=b&&b.type==='application/pdf';return{k,type:pdf?'application/pdf':'image/jpeg',name:k+(pdf?'.pdf':'.jpg'),size:b?b.size:0,pages:1,thumb:ks.has(k+'-t')}};
+  let i=0,n=0;for(const d of need){d.files=d.files||[];for(let j=0;j<(+d.herstel||1)&&i<orph.length;j++){d.files.push(await mk(orph[i++]));n++}if(d.files.length)delete d.herstel}
+  for(;i<orph.length;i++){A.docs.push({id:'d'+(++A.dn),titel:'Teruggevonden bestand',soort:'overig',datum:ymd(T),bedrag:'',wie:'',part:'',vis:'algemeen',tot:'',note:'Dit bestand stond nog op dit apparaat. Controleer of het bij een ander document hoort.',files:[await mk(orph[i])],add:new Date().toISOString()});n++}
+  if(n){save();URLS.clear();render();toast(n===1?'1 document teruggekoppeld':n+' documenten teruggekoppeld')}}catch(e){}}
 async function dropFile(f){try{await fdel(f.k);await fdel(f.k+'-t')}catch(e){}const u=URLS.get(f.k);if(u){URL.revokeObjectURL(u);URLS.delete(f.k)}}
 function docSum(d){const p=d.part&&A.parts.find(x=>x.id===d.part);return[SO[d.soort]?.[1],d.datum&&fd(pd(d.datum)),num(d.bedrag)!=null&&'€ '+fN(d.bedrag,2),p&&p.name].filter(Boolean).join(' · ')}
 function docStat(d){if(!SO[d.soort]?.[3]||!d.tot)return null;const days=(pd(d.tot)-T)/864e5;return days<0?'actie':days<=60?'binnenkort':'ok'}
@@ -608,7 +616,7 @@ async function pickPack(file){try{PACK=await readPack(file);const d=PACK.meta.da
 ${A?`<div class="conf"><b>Dit vervangt ${esc(A.boat.naam)} op dit toestel.</b><span class="note">Maak eerst een back-up als je de huidige gegevens wilt bewaren.</span></div>`:''}
 <button class="btn p" data-a="packok">${PACK.meta.type==='overdracht'?'Paspoort overnemen':'Terugzetten'}</button>`;$('#sheet').hidden=false}catch(e){toast(e.message||'Dit bestand kan niet worden gelezen')}}
 async function applyPack(){if(!PACK)return;const{meta,z}=PACK;toast('Inlezen…');try{if(z){const fs=Object.values(z.files).filter(f=>f.name.startsWith('bestanden/')&&!f.dir);for(const f of fs){await fput(f.name.slice(10),await f.async('blob'))}}
-  A=norm(meta.data);if(meta.type==='overdracht'){A.overgenomen={datum:ymd(T)}}A.seeded=true;setKind();save();URLS.clear();PACK=null;$('#sheet').hidden=true;toast(meta.type==='overdracht'?'Welkom aan boord van '+A.boat.naam:'Back-up teruggezet');go({tab:'home',zone:null,filt:'alle',q:''})}catch(e){toast('Inlezen mislukt: '+(e.message||''))}}
+  A=norm(meta.data);if(meta.type==='overdracht'){A.overgenomen={datum:ymd(T)}}A.seeded=true;setKind();save();URLS.clear();PACK=null;$('#sheet').hidden=true;toast(meta.type==='overdracht'?'Welkom aan boord van '+A.boat.naam:'Back-up teruggezet');go({tab:'home',zone:null,filt:'alle',q:''});relinkFiles()}catch(e){toast('Inlezen mislukt: '+(e.message||''))}}
 
 /* ---------- OneDrive: back-up via je Microsoft 365-koppeling in Claude ---------- */
 const OD='Microsoft 365';let MCP=null;
@@ -1026,7 +1034,7 @@ async function syApply(R){await syKeep('vervangen door versie van '+new Date(R.m
   const up=new Set(SY.up||[]),ks=fileKeys(R.data),miss=[];for(const k of ks){up.add(k);if(!(await fget(k).catch(()=>null)))miss.push(k)}
   let i=0;for(const k of miss){i++;if(miss.length>3&&i%3===1)toast(`Documenten ophalen ${i} van ${miss.length}…`);
     try{const f=await syFetch(SYid+'/f/'+k);if(f.status===404){up.delete(k);continue}const u=await syDec(await f.arrayBuffer()),n=u[0];await fput(k,new Blob([u.slice(1+n)],{type:new TextDecoder().decode(u.slice(1,1+n))}))}catch(e){up.delete(k)}}
-  SY.up=[...up];syStore();URLS.clear();if(miss.length&&!editing())render()}
+  SY.up=[...up];syStore();URLS.clear();if(miss.length&&!editing())render();relinkFiles()}
 function syAskView(R){const l=A,nl=cnt(l),nr=cnt(R.data),d=t=>t?new Date(t).toLocaleString('nl-NL',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'onbekend';SYask=R;
   $('#pan').innerHTML=`<div class="row" style="justify-content:space-between"><b style="font-size:20px">Welke versie wil je houden?</b></div>
 <p class="note">De versie in de cloud heeft veel minder gegevens dan dit apparaat. Om niets kwijt te raken vraag ik het je eerst.</p>
@@ -1093,7 +1101,7 @@ document.addEventListener('visibilitychange',()=>{if(!SY)return;if(document.hidd
 window.addEventListener('online',()=>syRun());
 setInterval(()=>{if(SY&&!document.hidden)syRun()},30000);
 
-fromHash();render();seedFiles();syFromHash();setTimeout(syRun,300);
+fromHash();render();seedFiles();syFromHash();setTimeout(syRun,300);setTimeout(relinkFiles,1500);
 /* Installeerbaar op Android (alleen buiten Claude, op een eigen webadres), en altijd de nieuwste app-versie */
 try{if(window.top===window&&location.protocol==='https:'){const l=document.createElement('link');l.rel='manifest';l.href='manifest.webmanifest';document.head.appendChild(l);
   if('serviceWorker'in navigator){const had=!!navigator.serviceWorker.controller;let rl=false;
